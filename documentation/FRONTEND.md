@@ -54,7 +54,7 @@ app/
 |---|---|
 | `/[tenant]` | Home pública del tenant (resumen menú + botón ir al menú) |
 | `/[tenant]/menu` | Catálogo completo con categorías, productos, AddToCart |
-| `/[tenant]/carrito` | Carrito persistido en localStorage (`cart`) |
+| `/[tenant]/carrito` | Carrito persistido en localStorage (`cart_<slug>`) |
 | `/[tenant]/checkout` | Checkout: datos cliente, entrega, pago, validaciones, envío |
 | `/[tenant]/info` | Modal con info del negocio (dir., horarios, WhatsApp) |
 | `/[tenant]/pedido/[uuid]` | Seguimiento en tiempo real (EventSource) + stepper 4 pasos |
@@ -90,8 +90,8 @@ app/
 ## 5. Carrito
 
 - **Contexto**: `CartContext` (`lib/context/CartContext.tsx`) — provider en `app/(public)/[tenant]/layout.tsx` (client boundary implícito).
-- **Clave localStorage**: `'cart'` (hardcodeada en `STORAGE_KEY`).
-- **Riesgo verificado**: la clave **no incluye el tenant** → carrito compartido entre tenants si el usuario abre varios en el mismo navegador. Ver `context/PENDING.md` (si existe) para mitigación.
+- **Clave localStorage**: `cart_<slug>`. Cada local tiene su propio carrito. La clave vieja `cart`, compartida entre locales, se elimina al cargar.
+- El provider recibe `slug` y se monta con `key={slug}`, así el estado se reinicia al cambiar de local.
 
 ---
 
@@ -116,9 +116,9 @@ Archivo: `app/(public)/[tenant]/checkout/CheckoutContent.tsx`
 - Dirección (solo envío): requerido, debe contener letras y números.
 - Checkbox acuerdo (envío sin costo fijo): obligatorio.
 
-**Total mostrado**: `subtotal + (deliveryType === 'ENVIO_DOMICILIO' ? deliveryCost : 0)` — el costo fijo se suma; "a coordinar" no.
+**Total mostrado**: `subtotal + costo fijo de envío` en envíos a domicilio. El envío "a coordinar" no se suma. Coincide con el total que guarda el backend.
 
-> Hallazgo: el total en pantalla suma envío fijo pero **no** el "a coordinar". Ver `context/PENDING.md`.
+**Horario de entrega o retiro**: el cliente puede elegir uno dentro del turno objetivo (`buildTimeOptions` en `lib/utils/schedule.ts`), que respeta el tiempo mínimo configurado.
 
 ---
 
@@ -131,6 +131,7 @@ Archivo: `app/(public)/[tenant]/pedido/[uuid]/PedidoContent.tsx`
 - **Stepper** 4 pasos: `PENDIENTE → EN_PREPARACION → LISTO → ENTREGADO` (iconos + barra de progreso).
 - **Pantalla aparte** para `CANCELADO` / `NO_RETIRADO` (icono rojo, motivo de cancelación si existe).
 - Botón WhatsApp con link prellenado (`tenant.whatsapp`).
+- **Banner de pedido activo**: el UUID se guarda en `localStorage` (`pedido_activo_<slug>`) y la portada muestra `ActiveOrderBanner` mientras el pedido no llegue a un estado terminal.
 
 ---
 
@@ -139,8 +140,11 @@ Archivo: `app/(public)/[tenant]/pedido/[uuid]/PedidoContent.tsx`
 Archivos: `app/(admin)/admin/(protected)/pedidos/page.tsx` + `components/admin/PedidosPageClient.tsx`
 
 - **Polling** cada 20 s (`POLL_INTERVAL_MS = 20000`), solo si `document.visibilityState === 'visible'`.
-- **Filtros**: búsqueda por texto, rango de fechas (`dateFrom`/`dateTo`), estado (select).
+- **Filtros**: búsqueda por texto, rango de fechas (`dateFrom`/`dateTo`), estado (select). "Hoy" pide la jornada en curso (`jornada=actual`), no el día calendario.
 - **Contadores por estado**: `getOrderCounts` devuelve `Record<OrderStatus, number>` mostrados en chips.
+- **Pedido manual**: el botón "Crear pedido" abre `CreateOrderModal`, que usa el mismo endpoint que el checkout.
+- **Impresión**: `OrderPrintDialog` imprime la comanda de cocina y el recibo del cliente.
+- **Número de pedido**: se muestra con `lib/utils/order-code.ts`.
 - **Acciones por estado** (máquina de estados del backend):
   - `PENDIENTE` → `EN_PREPARACION` / `CANCELADO`
   - `EN_PREPARACION` → `LISTO` / `CANCELADO`
@@ -160,7 +164,7 @@ Archivo: `app/(admin)/admin/(protected)/configuracion/config-manager.tsx`
 | Información General | `general` | name, whatsapp, description, address |
 | Apariencia | `apariencia` | logo, banner, primaryColor, secondaryColor |
 | Datos Bancarios | `bancarios` | bank, cbu, alias, accountHolder |
-| Delivery | `delivery` | deliveryCostEnabled, deliveryCost |
+| Delivery | `delivery` | deliveryCostEnabled, deliveryCost, minimumDeliveryTime |
 | Horarios de Atención | `horarios` | CRUD franjas por día (ScheduleSection) |
 | Excepciones | `excepciones` | Fechas puntuales abierto/cerrado (ExceptionsSection) |
 | Link del Menú | `menu-link` | URL pública copiable (MenuLinkSection) |
@@ -187,4 +191,4 @@ Archivo: `app/(admin)/admin/(protected)/configuracion/config-manager.tsx`
 
 ## 11. Pendiente
 
-- **Registrar pedido manual**: no existe en el frontend (ver `documentation/ROADMAP.md`). El admin no puede crear pedidos desde el panel; solo el flujo público `/checkout` genera pedidos.
+Los pendientes de los dos repositorios están en el backend: `context/PENDING.md` (deuda técnica y errores) y `documentation/ROADMAP.md` (funcionalidades).

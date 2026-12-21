@@ -1,3 +1,8 @@
+---
+name: tenant-theming
+description: Colores de marca de cada local con variables CSS. Usar al tocar estilos, colores o el layout público de un local.
+---
+
 # SKILL: Tenant Theming (Next.js + CSS Variables)
 
 ## Objetivo
@@ -12,16 +17,17 @@ El layout de `[tenant]` obtiene los datos del negocio (incluyendo colores) y los
 ```tsx
 // app/(public)/[tenant]/layout.tsx
 import { getTenantAvailability } from '@/lib/api/tenants';
+import { CartProvider } from '@/lib/context/CartContext';
 
-export default async function TenantLayout({
+export default async function PublicTenantLayout({
   children,
   params,
 }: {
   children: React.ReactNode;
-  params: { tenant: string };
+  params: Promise<{ tenant: string }>;
 }) {
-  // GET /:tenant/availability — trae config pública (colores, horarios, etc.)
-  const tenant = await getTenantAvailability(params.tenant);
+  const { tenant: slug } = await params;
+  const tenant = await getTenantAvailability(slug);
 
   const themeStyle = {
     '--color-primary': tenant.primaryColor ?? undefined,
@@ -29,9 +35,11 @@ export default async function TenantLayout({
   } as React.CSSProperties;
 
   return (
-    <div style={themeStyle} data-tenant={params.tenant}>
-      {children}
-    </div>
+    <CartProvider slug={slug} key={slug}>
+      <div style={themeStyle} data-tenant={slug}>
+        {children}
+      </div>
+    </CartProvider>
   );
 }
 ```
@@ -45,7 +53,7 @@ export function getTenantAvailability(slug: string) {
 }
 ```
 
-**Ojo:** `primaryColor` y `secondaryColor` pueden venir `null` si el negocio no configuró theming todavía (ver `TenantConfigResponseDto` en `API_REFERENCE.md`) — de ahí el `?? undefined`, para que caiga en el default de `globals.css` en vez de pisarlo con `null`.
+**Ojo:** `primaryColor` y `secondaryColor` pueden venir `null` si el negocio no configuró theming todavía (ver `TenantConfigResponseDto` en `lib/api/tenants.ts`) — de ahí el `?? undefined`, para que caiga en el default de `globals.css` en vez de pisarlo con `null`.
 
 ---
 
@@ -64,21 +72,15 @@ Definir defaults por si un tenant no tiene colores configurados todavía.
 
 ---
 
-## 3. Uso en componentes (Tailwind + arbitrary values)
+## 3. Uso en componentes (Tailwind)
 
 ```tsx
-// components/ui/Button.tsx
-export function Button({ children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
-  return (
-    <button
-      className="bg-[var(--color-primary)] text-[var(--color-primary-foreground)] px-4 py-2 rounded-lg"
-      {...props}
-    >
-      {children}
-    </button>
-  );
-}
+<button className="bg-[var(--color-primary)] text-[var(--color-primary-foreground)] rounded-xl">
+  Confirmar pedido
+</button>
 ```
+
+`globals.css` también define los colores de estado (`--color-status-*` y `--color-order-*`), que son iguales para todos los locales. Los rojos de error y los verdes de éxito pueden usar clases fijas de Tailwind: la regla vale para los colores de marca.
 
 ---
 
@@ -120,8 +122,8 @@ banner           string   URL (Cloudinary)
 
 ### Dónde se resuelve el tenant
 
-El slug viene de la URL (`tuapp.com/donpepe` → `params.tenant === 'donpepe'`). El layout llama a la API pública del backend (`GET /:tenant` o equivalente según `API_REFERENCE.md`) para traer los datos completos del negocio, incluyendo colores, logo y banner.
+El slug viene de la URL (`tuapp.com/donpepe` → `donpepe`). El layout pide `GET /:tenant/availability`, que trae colores, logo, banner, horarios y configuración.
 
-### Panel admin — mismo criterio
+### Panel del dueño
 
-El panel admin (`(admin)/admin/...`) también puede aplicar el theming del negocio del dueño logueado (para que reconozca "su" panel), usando el mismo mecanismo pero resolviendo el tenant desde el JWT en vez del slug de URL.
+Hoy el panel usa los colores por defecto de `globals.css`: no aplica los del local.
