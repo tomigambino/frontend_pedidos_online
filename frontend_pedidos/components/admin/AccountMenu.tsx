@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ConfirmModal } from '@/components/admin/ConfirmModal';
 import { Toast, useToast } from '@/components/admin/Toast';
 import { logout, logoutAll } from '@/lib/api/auth';
@@ -75,16 +76,18 @@ export function AccountMenu({ email }: { email: string }) {
         </div>
       )}
 
-      {confirmAll && (
-        <ConfirmModal
-          title="Cerrar sesión en todos los dispositivos"
-          message="Vas a tener que volver a entrar en cada celular o computadora, también en este."
-          confirmLabel="Cerrar sesión"
-          onConfirm={() => leave(logoutAll)}
-          onCancel={() => setConfirmAll(false)}
-        />
-      )}
-      <Toast toast={toast} />
+      {confirmAll &&
+        createPortal(
+          <ConfirmModal
+            title="Cerrar sesión en todos los dispositivos"
+            message="Vas a tener que volver a entrar en cada celular o computadora, también en este."
+            confirmLabel="Cerrar sesión"
+            onConfirm={() => leave(logoutAll)}
+            onCancel={() => setConfirmAll(false)}
+          />,
+          document.body,
+        )}
+      {toast && createPortal(<Toast toast={toast} />, document.body)}
     </div>
   );
 }
