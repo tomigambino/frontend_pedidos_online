@@ -61,6 +61,11 @@ function ComandaCocina({ order }: { order: OrderResponseDto }) {
         <p className="font-bold uppercase">
           {DELIVERY_LABELS[order.deliveryType]}
         </p>
+        {order.desiredDeliveryTime && (
+          <p className="text-sm font-bold uppercase">
+            Para: {formatDateTime(order.desiredDeliveryTime)}
+          </p>
+        )}
       </div>
 
       <div className="space-y-1 border-t border-dashed border-black pt-2">
@@ -132,6 +137,12 @@ function Recibo({
           <span className="font-bold">Entrega:</span>{' '}
           {DELIVERY_LABELS[order.deliveryType]}
         </p>
+        {order.desiredDeliveryTime && (
+          <p>
+            <span className="font-bold">Programado para:</span>{' '}
+            {formatDateTime(order.desiredDeliveryTime)}
+          </p>
+        )}
         {address && (
           <p>
             <span className="font-bold">Dirección:</span> {address}

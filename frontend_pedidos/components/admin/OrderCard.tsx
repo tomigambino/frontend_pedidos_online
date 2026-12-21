@@ -119,8 +119,12 @@ export function OrderCard({
     try {
       const { url } = await getWhatsappLink(tenantSlug, order.id);
       window.open(url, '_blank');
-    } catch {
-      show('No se pudo generar el link de WhatsApp', 'error');
+    } catch (e) {
+      const message =
+        e instanceof Error && e.message && e.message !== 'Error desconocido'
+          ? e.message
+          : 'No se pudo generar el link de WhatsApp';
+      show(message, 'error');
     } finally {
       setSendingWa(false);
     }
@@ -178,6 +182,13 @@ export function OrderCard({
               ? `Finalizado ${formatDateTime(order.updatedAt)}`
               : formatDateTime(order.createdAt)}
           </p>
+          {order.desiredDeliveryTime && (
+            <p className="mt-2 text-sm font-bold text-primary flex items-center gap-1.5">
+              <span className="material-symbols-outlined text-lg">alarm</span>
+              {order.deliveryType === 'RETIRO_LOCAL' ? 'Retiro programado' : 'Entrega programada'}:{' '}
+              {formatDateTime(order.desiredDeliveryTime)}
+            </p>
+          )}
         </div>
         <div className="shrink-0 text-right">
           <p className={`text-xl font-semibold mb-1 whitespace-nowrap ${isTerminal ? 'text-slate-400' : 'text-primary'}`}>

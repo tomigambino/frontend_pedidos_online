@@ -50,6 +50,7 @@ export interface OrderResponseDto {
   paymentMethod: PaymentMethod;
   deliveryType: DeliveryType;
   notes: string | null;
+  desiredDeliveryTime: string | null;
   customer: {
     id: string;
     name: string;
