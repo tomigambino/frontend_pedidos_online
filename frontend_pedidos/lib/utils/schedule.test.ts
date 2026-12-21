@@ -58,14 +58,14 @@ describe('formatSlot', () => {
     ).toBe('09:00 – 18:00');
   });
 
-  it('agrega (+1) cuando el cierre es al día siguiente', () => {
+  it('muestra solo las horas aunque el cierre sea al día siguiente', () => {
     expect(
       formatSlot({
         openingTime: '20:00',
         closingTime: '02:00',
         closesNextDay: true,
       }),
-    ).toBe('20:00 – 02:00 (+1)');
+    ).toBe('20:00 – 02:00');
   });
 });
 

@@ -33,7 +33,7 @@ interface TargetShiftInternal {
 export function formatSlot(slot: ScheduleSlot): string {
   const openingTime = slot.openingTime.slice(0, 5);
   const closingTime = slot.closingTime.slice(0, 5);
-  return `${openingTime} – ${closingTime}${slot.closesNextDay ? ' (+1)' : ''}`;
+  return `${openingTime} – ${closingTime}`;
 }
 
 export const DAY_NAMES: Record<number, string> = {
