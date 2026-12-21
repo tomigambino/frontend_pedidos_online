@@ -11,6 +11,7 @@ import {
 } from '@/lib/api/orders';
 import type { ProductResponseDto } from '@/lib/api/products';
 import type { CategoryResponseDto } from '@/lib/api/categories';
+import { validateCustomer } from '@/lib/utils/customer-form';
 import { formatPrice } from '@/lib/utils/format';
 import { isValidImageUrl } from '@/lib/utils/image';
 
@@ -169,24 +170,7 @@ export function CreateOrderModal({
   }
 
   function validate(): boolean {
-    const newErrors: typeof fieldErrors = {};
-    if (!name.trim()) {
-      newErrors.name = 'Ingresá el nombre del cliente';
-    } else if (!/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/.test(name.trim())) {
-      newErrors.name = 'El nombre no puede contener números';
-    }
-    if (!phone.trim()) {
-      newErrors.phone = 'Ingresá el teléfono';
-    } else if (!/^[0-9+\-\s()]{6,20}$/.test(phone.trim())) {
-      newErrors.phone = 'Ingresá entre 6 y 20 caracteres: números, espacios, +, - o paréntesis';
-    }
-    if (deliveryType === 'ENVIO_DOMICILIO') {
-      if (!address.trim()) {
-        newErrors.address = 'Ingresá la dirección de envío';
-      } else if (!/^(?=.*[a-zA-Z])(?=.*\d)/.test(address.trim())) {
-        newErrors.address = 'La dirección debe incluir letras y números';
-      }
-    }
+    const newErrors: typeof fieldErrors = validateCustomer({ name, phone, address, deliveryType });
     setFieldErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   }
@@ -455,7 +439,7 @@ export function CreateOrderModal({
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   maxLength={20}
-                  placeholder="+54 9 11 0000-0000"
+                  placeholder="Con código de área: 11 2345 6789"
                   className="w-full h-11 px-4 bg-white border border-black/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-foreground text-sm"
                 />
                 {fieldErrors.phone && (

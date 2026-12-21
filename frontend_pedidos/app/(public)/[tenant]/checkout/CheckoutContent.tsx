@@ -11,6 +11,7 @@ import { type TenantConfigResponseDto } from '@/lib/api/tenants';
 import { createOrder, type PaymentMethod, type DeliveryType, type CreateOrderDto } from '@/lib/api/orders';
 import { formatDelay, getDelay } from '@/lib/utils/delay';
 import { formatClock, formatPrice } from '@/lib/utils/format';
+import { validateCustomer } from '@/lib/utils/customer-form';
 import { writeActiveOrder } from '@/lib/utils/active-order';
 import {
   buildTimeOptions,
@@ -133,24 +134,7 @@ export function CheckoutContent({
   }
 
   function validate(): boolean {
-    const newErrors: typeof fieldErrors = {};
-    if (!name.trim()) {
-      newErrors.name = 'Ingresá tu nombre';
-    } else if (!/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/.test(name.trim())) {
-      newErrors.name = 'El nombre no puede contener números';
-    }
-    if (!phone.trim()) {
-      newErrors.phone = 'Ingresá tu teléfono';
-    } else if (!/^[0-9+\-\s()]{6,20}$/.test(phone.trim())) {
-      newErrors.phone = 'Ingresá entre 6 y 20 caracteres: números, espacios, +, - o paréntesis';
-    }
-    if (deliveryType === 'ENVIO_DOMICILIO') {
-      if (!address.trim()) {
-        newErrors.address = 'Ingresá la dirección de envío';
-      } else if (!/^(?=.*[a-zA-Z])(?=.*\d)/.test(address.trim())) {
-        newErrors.address = 'La dirección debe incluir letras y números';
-      }
-    }
+    const newErrors: typeof fieldErrors = validateCustomer({ name, phone, address, deliveryType });
     if (deliveryType === 'ENVIO_DOMICILIO' && !hasFixedDelivery && !deliveryAgreed) newErrors.deliveryAgreed = 'Aceptá el acuerdo de envío para continuar';
 
     if (!canOrderNow && !selectedTime) newErrors.time = 'Elegí para qué horario querés el pedido';
@@ -259,7 +243,7 @@ export function CheckoutContent({
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     maxLength={20}
-                    placeholder="+54 9 11 0000-0000"
+                    placeholder="Con código de área: 11 2345 6789"
                     type="tel"
                     className="w-full h-12 rounded-xl border border-gray-200 pl-12 pr-4 text-[var(--color-foreground)] text-base outline-none focus:border-[var(--color-primary)] focus:ring-1 focus:ring-[var(--color-primary)] transition-colors"
                   />
