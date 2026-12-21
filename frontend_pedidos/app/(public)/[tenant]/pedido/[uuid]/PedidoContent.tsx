@@ -2,6 +2,8 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
+import { PublicHeader } from '@/components/public/PublicHeader';
+import { WhatsappIcon } from '@/components/ui/WhatsappIcon';
 import { type OrderResponseDto } from '@/lib/api/orders';
 import { type TenantConfigResponseDto } from '@/lib/api/tenants';
 import {
@@ -11,6 +13,7 @@ import {
   getZonedDateKey,
 } from '@/lib/utils/schedule';
 import { clearActiveOrder, readActiveOrder } from '@/lib/utils/active-order';
+import { formatPrice } from '@/lib/utils/format';
 import { formatOrderCode } from '@/lib/utils/order-code';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
@@ -37,10 +40,6 @@ const STATUS_INFO: Record<string, { title: string; description: string }> = {
   LISTO: { title: 'Pedido listo', description: 'Tu pedido está listo.' },
   ENTREGADO: { title: 'Pedido entregado', description: 'Gracias por tu compra.' },
 };
-
-function formatPrice(price: number): string {
-  return `$${price.toLocaleString('es-AR')}`;
-}
 
 export function PedidoContent({
   slug,
@@ -127,23 +126,7 @@ export function PedidoContent({
 
   return (
     <div className={`relative flex min-h-screen w-full flex-col ${tenant.secondaryColor ? 'bg-[var(--color-secondary)]/10' : 'bg-gray-50'}`}>
-      <div className="sticky top-0 z-50 bg-white border-b border-gray-100">
-        <div className="flex items-center p-4 pb-2 justify-between">
-          <a
-            href={`/${slug}/menu`}
-            aria-label="Volver al menú"
-            className="flex size-12 shrink-0 items-center justify-center active:scale-95 transition-transform"
-          >
-            <span className="material-symbols-outlined text-[var(--color-foreground)]" aria-hidden="true">
-              arrow_back
-            </span>
-          </a>
-          <h2 className="text-[var(--color-foreground)] text-lg font-bold leading-tight tracking-[-0.015em] flex-1 text-center">
-            {tenant.name}
-          </h2>
-          <div className="flex w-12 items-center justify-end" />
-        </div>
-      </div>
+      <PublicHeader title={tenant.name} backHref={`/${slug}/menu`} backLabel="Volver al menú" />
 
       <main className="flex-1 px-4 py-6 pb-36 max-w-lg mx-auto w-full">
         {isTerminalNegative ? (
@@ -399,10 +382,7 @@ export function PedidoContent({
               rel="noopener noreferrer"
               className="flex items-center justify-center gap-3 w-full py-4 bg-[#25D366] text-white rounded-xl font-bold text-base shadow-lg active:scale-95 transition-all hover:brightness-105"
             >
-              <svg className="w-6 h-6 fill-current" viewBox="0 0 24 24">
-                <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766 0-3.18-2.587-5.771-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.522-2.961-2.638-.087-.117-.708-.941-.708-1.793s.437-1.272.593-1.442c.156-.17.34-.213.453-.213.114 0 .227.001.326.005.102.005.242-.038.379.293.144.35.492 1.2.534 1.285.043.085.07.184.014.3-.057.115-.085.184-.17.284-.085.101-.178.225-.255.302-.085.085-.174.178-.075.35.099.17.442.729.948 1.18.653.58 1.203.761 1.374.846.171.085.271.071.371-.043.101-.114.425-.494.538-.664.113-.17.227-.142.384-.085.156.057 1.002.473 1.171.558.17.085.284.127.326.199.042.072.042.417-.102.822z" />
-                <path d="M12 2c5.523 0 10 4.477 10 10s-4.477 10-10 10S2 17.523 2 12 6.477 2 12 2zm0 1.5c-4.694 0-8.5 3.806-8.5 8.5 0 1.503.39 2.973 1.134 4.269l-1.191 4.354 4.463-1.172c1.24.717 2.66 1.049 4.094 1.049 4.694 0 8.5-3.806 8.5-8.5s-3.806-8.5-8.5-8.5z" />
-              </svg>
+              <WhatsappIcon className="w-6 h-6" />
               Contactar por WhatsApp
             </a>
           </div>

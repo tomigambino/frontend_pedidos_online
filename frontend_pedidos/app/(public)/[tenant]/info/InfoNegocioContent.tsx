@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import { type TenantConfigResponseDto } from '@/lib/api/tenants';
+import { PublicHeader } from '@/components/public/PublicHeader';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import {
   buildWeekSchedule,
@@ -42,22 +43,7 @@ export function InfoNegocioContent({
 
   return (
     <div className={`relative flex min-h-screen w-full flex-col ${tenant.secondaryColor ? 'bg-[var(--color-secondary)]/10' : 'bg-gray-50'}`}>
-      <div className="sticky top-0 z-50 bg-white border-b border-gray-100">
-        <div className="flex items-center p-4 pb-2 justify-between">
-          <a
-            href={`/${slug}`}
-            className="flex size-12 shrink-0 items-center justify-center active:scale-95 transition-transform"
-          >
-            <span className="material-symbols-outlined text-[var(--color-foreground)]">
-              arrow_back
-            </span>
-          </a>
-          <h2 className="text-[var(--color-foreground)] text-lg font-bold leading-tight tracking-[-0.015em] flex-1 text-center">
-            {tenant.name}
-          </h2>
-          <div className="flex w-12 items-center justify-end" />
-        </div>
-      </div>
+      <PublicHeader title={tenant.name} backHref={`/${slug}`} backLabel="Volver al inicio" />
 
       <main className="flex-1 w-full max-w-5xl mx-auto px-4 py-8">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 mb-12">

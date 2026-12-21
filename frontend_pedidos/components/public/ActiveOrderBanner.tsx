@@ -3,18 +3,8 @@
 import { useEffect, useState } from 'react';
 import { getOrderByTracking, type OrderStatus } from '@/lib/api/orders';
 import { ApiError } from '@/lib/api/client';
+import { STATUS_LABELS, TERMINAL_STATES } from '@/lib/order-labels';
 import { clearActiveOrder, readActiveOrder } from '@/lib/utils/active-order';
-
-const TERMINAL: OrderStatus[] = ['ENTREGADO', 'CANCELADO', 'NO_RETIRADO'];
-
-const STATUS_LABELS: Record<OrderStatus, string> = {
-  PENDIENTE: 'Pendiente',
-  EN_PREPARACION: 'En preparación',
-  LISTO: 'Listo',
-  ENTREGADO: 'Entregado',
-  CANCELADO: 'Cancelado',
-  NO_RETIRADO: 'No retirado',
-};
 
 export function ActiveOrderBanner({ slug }: { slug: string }) {
   const [order, setOrder] = useState<{ trackingUuid: string; status: OrderStatus } | null>(null);
@@ -39,7 +29,7 @@ export function ActiveOrderBanner({ slug }: { slug: string }) {
         return;
       }
 
-      if (TERMINAL.includes(next.status)) {
+      if (TERMINAL_STATES.includes(next.status)) {
         clearActiveOrder(slug);
         return;
       }

@@ -11,11 +11,8 @@ import {
 } from '@/lib/api/orders';
 import type { ProductResponseDto } from '@/lib/api/products';
 import type { CategoryResponseDto } from '@/lib/api/categories';
+import { formatPrice } from '@/lib/utils/format';
 import { isValidImageUrl } from '@/lib/utils/image';
-
-function formatPrice(price: number): string {
-  return `$${price.toLocaleString('es-AR')}`;
-}
 
 interface CreateOrderModalProps {
   slug: string;

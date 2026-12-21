@@ -3,28 +3,15 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Image from 'next/image';
-import type {
-  DeliveryType,
-  OrderResponseDto,
-  PaymentMethod,
-} from '@/lib/api/orders';
+import type { OrderResponseDto } from '@/lib/api/orders';
 import type { TenantConfigResponseDto } from '@/lib/api/tenants';
+import { DELIVERY_LABELS, PAYMENT_LABELS } from '@/lib/order-labels';
+import { formatPrice } from '@/lib/utils/format';
 import { formatOrderCode } from '@/lib/utils/order-code';
 import { APP_TIMEZONE } from '@/lib/utils/schedule';
 import { isValidImageUrl } from '@/lib/utils/image';
 
 type PrintFormat = 'cocina' | 'recibo';
-
-const DELIVERY_LABELS: Record<DeliveryType, string> = {
-  ENVIO_DOMICILIO: 'Envío a domicilio',
-  RETIRO_LOCAL: 'Retiro en local',
-};
-
-const PAYMENT_LABELS: Record<PaymentMethod, string> = {
-  EFECTIVO: 'Efectivo',
-  TRANSFERENCIA: 'Transferencia',
-  TARJETA_DEBITO: 'Tarjeta de débito',
-};
 
 const dateTimeFormatter = new Intl.DateTimeFormat('es-AR', {
   timeZone: APP_TIMEZONE,
@@ -35,10 +22,6 @@ const dateTimeFormatter = new Intl.DateTimeFormat('es-AR', {
   minute: '2-digit',
   hourCycle: 'h23',
 });
-
-function formatPrice(price: number): string {
-  return `$${price.toLocaleString('es-AR')}`;
-}
 
 function formatDateTime(iso: string): string {
   return dateTimeFormatter.format(new Date(iso));

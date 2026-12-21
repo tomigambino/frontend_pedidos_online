@@ -4,31 +4,17 @@ import { useState, useRef, useEffect, useMemo } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { ClosedNotice } from '@/components/public/ClosedNotice';
+import { PublicHeader } from '@/components/public/PublicHeader';
 import { useCart } from '@/lib/context/CartContext';
 import { ApiError } from '@/lib/api/client';
 import { type TenantConfigResponseDto } from '@/lib/api/tenants';
 import { createOrder, type PaymentMethod, type DeliveryType, type CreateOrderDto } from '@/lib/api/orders';
+import { formatClock, formatPrice } from '@/lib/utils/format';
 import { writeActiveOrder } from '@/lib/utils/active-order';
 import {
-  APP_TIMEZONE,
   buildTimeOptions,
   getTargetShift,
 } from '@/lib/utils/schedule';
-
-const timeFormatter = new Intl.DateTimeFormat('es-AR', {
-  timeZone: APP_TIMEZONE,
-  hour: '2-digit',
-  minute: '2-digit',
-  hourCycle: 'h23',
-});
-
-function formatPrice(price: number): string {
-  return `$${price.toLocaleString('es-AR')}`;
-}
-
-function formatTimeInAR(date: Date): string {
-  return timeFormatter.format(date);
-}
 
 export function CheckoutContent({
   slug,
@@ -118,23 +104,7 @@ export function CheckoutContent({
   if (items.length === 0) {
     return (
       <div className={`relative flex min-h-screen w-full flex-col ${tenant.secondaryColor ? 'bg-[var(--color-secondary)]/10' : 'bg-gray-50'}`}>
-        <div className="sticky top-0 z-50 bg-white border-b border-gray-100">
-          <div className="flex items-center p-4 pb-2 justify-between">
-            <a
-              href={`/${slug}/menu`}
-              aria-label="Volver al menú"
-              className="flex size-12 shrink-0 items-center justify-center active:scale-95 transition-transform"
-            >
-              <span className="material-symbols-outlined text-[var(--color-foreground)]" aria-hidden="true">
-                arrow_back
-              </span>
-            </a>
-            <h2 className="text-[var(--color-foreground)] text-lg font-bold leading-tight tracking-[-0.015em] flex-1 text-center">
-              {tenant.name}
-            </h2>
-            <div className="flex w-12 items-center justify-end" />
-          </div>
-        </div>
+        <PublicHeader title={tenant.name} backHref={`/${slug}/menu`} backLabel="Volver al menú" />
 
         <ClosedNotice tenant={tenant} />
 
@@ -230,23 +200,7 @@ export function CheckoutContent({
 
   return (
     <div className={`relative flex min-h-screen w-full flex-col ${tenant.secondaryColor ? 'bg-[var(--color-secondary)]/10' : 'bg-gray-50'}`}>
-      <div className="sticky top-0 z-50 bg-white border-b border-gray-100">
-        <div className="flex items-center p-4 pb-2 justify-between">
-          <a
-            href={`/${slug}/carrito`}
-            aria-label="Volver al carrito"
-            className="flex size-12 shrink-0 items-center justify-center active:scale-95 transition-transform"
-          >
-            <span className="material-symbols-outlined text-[var(--color-foreground)]" aria-hidden="true">
-              arrow_back
-            </span>
-          </a>
-          <h2 className="text-[var(--color-foreground)] text-lg font-bold leading-tight tracking-[-0.015em] flex-1 text-center">
-            {tenant.name}
-          </h2>
-          <div className="flex w-12 items-center justify-end" />
-        </div>
-      </div>
+      <PublicHeader title={tenant.name} backHref={`/${slug}/carrito`} backLabel="Volver al carrito" />
 
       {!error && <ClosedNotice tenant={tenant} />}
 
@@ -426,7 +380,7 @@ export function CheckoutContent({
                         const value = option.toISOString();
                         return (
                           <option key={value} value={value}>
-                            {formatTimeInAR(option)}
+                            {formatClock(option)}
                           </option>
                         );
                       })}
