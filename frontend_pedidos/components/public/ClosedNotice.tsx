@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import type { TenantConfigResponseDto } from '@/lib/api/tenants';
+import { getShortestDelay } from '@/lib/utils/delay';
 import { formatSlot, getTargetShift } from '@/lib/utils/schedule';
 
 // El cierre es un interruptor manual: el próximo turno es orientativo, no una
@@ -21,7 +22,7 @@ export function ClosedNotice({ tenant }: { tenant: TenantConfigResponseDto }) {
       ? getTargetShift(
           tenant.schedule.regular,
           tenant.schedule.exceptions,
-          tenant.minimumDeliveryTime,
+          getShortestDelay(tenant),
           now,
         )
       : null;

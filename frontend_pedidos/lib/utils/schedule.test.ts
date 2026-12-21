@@ -229,58 +229,47 @@ describe('getTargetShift', () => {
 });
 
 describe('buildTimeOptions', () => {
-  it('viernes 22:00 con turno 20:00-02:00 y mínimo 30 termina en sábado 01:30', () => {
-    const now = new Date('2026-10-16T22:00:00-03:00');
-    const target = getTargetShift([fridayCrossingMidnight], [], 30, now);
+  const optionsAt = (iso: string, shift = fridayCrossingMidnight, delay = 30) => {
+    const now = new Date(iso);
+    const target = getTargetShift([shift], [], delay, now);
     if (!target) throw new Error('Se esperaba un turno objetivo');
+    return buildTimeOptions(target, delay, now);
+  };
 
-    const options = buildTimeOptions(target, 30, now);
-
-    expect(options.at(-1)).toEqual(
-      new Date('2026-10-17T01:30:00-03:00'),
-    );
-  });
-
-  it('con maxOrderDate 01:40 la última opción es 01:30', () => {
-    const fridayUntil0140 = makeRegular({
+  it('con cierre 23:30 y 45 minutos se puede programar hasta el cierre', () => {
+    const friday = makeRegular({
       dayOfWeek: 5,
       openingTime: '20:00',
-      closingTime: '02:00',
-      maxOrderTime: '01:40',
-      closesNextDay: true,
+      closingTime: '23:30',
     });
-    const now = new Date('2026-10-16T22:00:00-03:00');
-    const target = getTargetShift([fridayUntil0140], [], 30, now);
-    if (!target) throw new Error('Se esperaba un turno objetivo');
 
-    const options = buildTimeOptions(target, 30, now);
+    // Es el último momento para pedir, y el único horario que queda es el cierre.
+    expect(optionsAt('2026-10-16T22:45:00-03:00', friday, 45)).toEqual([
+      new Date('2026-10-16T23:30:00-03:00'),
+    ]);
+    expect(
+      getTargetShift([friday], [], 45, new Date('2026-10-16T22:46:00-03:00')),
+    ).toBeNull();
+  });
 
-    expect(options.at(-1)).toEqual(
-      new Date('2026-10-17T01:30:00-03:00'),
-    );
-    expect(options.at(-1)?.getTime()).toBeLessThan(
-      target.maxOrderDate.getTime(),
+  it('llega hasta el cierre en un turno que pasa la medianoche', () => {
+    expect(optionsAt('2026-10-16T22:00:00-03:00').at(-1)).toEqual(
+      new Date('2026-10-17T02:00:00-03:00'),
     );
   });
 
-  it('devuelve lista vacía cuando now + mínimo supera maxOrderDate', () => {
-    const now = new Date('2026-10-17T01:10:00-03:00');
-    const target = getTargetShift([fridayCrossingMidnight], [], 30, now);
-    if (!target) throw new Error('Se esperaba un turno objetivo');
+  it('la hora máxima limita cuándo se pide, no para qué hora', () => {
+    const friday = { ...fridayCrossingMidnight, maxOrderTime: '01:00' };
 
-    const options = buildTimeOptions(target, 30, now);
-
-    expect(options).toEqual([]);
+    expect(optionsAt('2026-10-17T01:00:00-03:00', friday).at(-1)).toEqual(
+      new Date('2026-10-17T02:00:00-03:00'),
+    );
   });
 
-  it('incluye maxOrderDate cuando el borde cae exactamente en un múltiplo de 15', () => {
-    const now = new Date('2026-10-17T01:00:00-03:00');
-    const target = getTargetShift([fridayCrossingMidnight], [], 30, now);
-    if (!target) throw new Error('Se esperaba un turno objetivo');
+  it('devuelve lista vacía cuando no queda ningún cuarto de hora antes del cierre', () => {
+    const friday = { ...fridayCrossingMidnight, closingTime: '01:40' };
 
-    const options = buildTimeOptions(target, 30, now);
-
-    expect(options).toEqual([target.maxOrderDate]);
+    expect(optionsAt('2026-10-17T01:05:00-03:00', friday)).toEqual([]);
   });
 
   it('viernes 22:07 con mínimo 30 arranca en 22:45', () => {

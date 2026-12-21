@@ -2,6 +2,7 @@ import Image from 'next/image';
 import { getTenantAvailability } from '@/lib/api/tenants';
 import { getCategories } from '@/lib/api/categories';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { getShortestDelay } from '@/lib/utils/delay';
 import {
   formatSlot,
   getEffectiveDaySchedule,
@@ -33,7 +34,7 @@ export default async function MenuPage({
   const target = getTargetShift(
     tenant.schedule.regular,
     tenant.schedule.exceptions,
-    tenant.minimumDeliveryTime,
+    getShortestDelay(tenant),
   );
   const fallbackLabel = getEffectiveDaySchedule(
     tenant.schedule.regular,

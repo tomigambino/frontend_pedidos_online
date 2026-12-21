@@ -26,6 +26,7 @@ interface TargetShiftInternal {
   closingTime: string;
   closesNextDay: boolean;
   startTimeline: number;
+  closingTimeline: number;
   maxOrderTimeline: number;
 }
 
@@ -115,14 +116,14 @@ function closesNextDayFrom(openingTime: string, closingTime: string): boolean {
 function computeMaxOrderExtended(
   openingMinutes: number,
   closingExtendedMinutes: number,
-  minimumDeliveryTime: number,
+  delayMinutes: number,
   maxOrderTime: string | null,
 ): number {
   if (maxOrderTime) {
     const parsed = parseHHmmToMinutes(maxOrderTime);
     return parsed < openingMinutes ? parsed + 1440 : parsed;
   }
-  return closingExtendedMinutes - minimumDeliveryTime;
+  return closingExtendedMinutes - delayMinutes;
 }
 
 // Argentina no aplica horario de verano: se asume offset fijo -03:00.
@@ -199,16 +200,22 @@ export function getEffectiveDaySchedule(
   return { isOpen: slots.length > 0, slots };
 }
 
+/**
+ * Turno en el que todavía se puede pedir: el que está en curso o el próximo del
+ * día. `maxOrderDate` es el último momento para hacer el pedido; se puede pedir
+ * para cualquier hora hasta `closingDate`. Repite la regla del backend.
+ */
 export function getTargetShift(
   regular: RegularScheduleDto[],
   exceptions: ExceptionDto[],
-  minimumDeliveryTime: number,
+  delayMinutes: number,
   now: Date = new Date(),
 ): {
   openingTime: string;
   closingTime: string;
   closesNextDay: boolean;
   startDate: Date;
+  closingDate: Date;
   maxOrderDate: Date;
 } | null {
   const todayKey = getZonedDateKey(now);
@@ -234,10 +241,11 @@ export function getTargetShift(
       closingTime: slot.closingTime,
       closesNextDay: slot.closesNextDay,
       startTimeline: opening,
+      closingTimeline: closingExtended,
       maxOrderTimeline: computeMaxOrderExtended(
         opening,
         closingExtended,
-        minimumDeliveryTime,
+        delayMinutes,
         slot.maxOrderTime,
       ),
     });
@@ -253,12 +261,13 @@ export function getTargetShift(
       closingTime: slot.closingTime,
       closesNextDay: slot.closesNextDay,
       startTimeline: 1440 + opening,
+      closingTimeline: 1440 + closingExtended,
       maxOrderTimeline:
         1440 +
         computeMaxOrderExtended(
           opening,
           closingExtended,
-          minimumDeliveryTime,
+          delayMinutes,
           slot.maxOrderTime,
         ),
     });
@@ -276,6 +285,7 @@ export function getTargetShift(
     closingTime: target.closingTime,
     closesNextDay: target.closesNextDay,
     startDate: arDateTimeToUtc(yesterdayKey, target.startTimeline),
+    closingDate: arDateTimeToUtc(yesterdayKey, target.closingTimeline),
     maxOrderDate: arDateTimeToUtc(yesterdayKey, target.maxOrderTimeline),
   };
 }
@@ -286,14 +296,14 @@ const TIME_STEP_MINUTES = 15;
 // los múltiplos de 15 minutos coinciden con :00/:15/:30/:45 en hora local.
 export function buildTimeOptions(
   target: NonNullable<ReturnType<typeof getTargetShift>>,
-  minimumDeliveryTime: number,
+  delayMinutes: number,
   now: Date,
 ): Date[] {
   const stepMs = TIME_STEP_MINUTES * 60_000;
-  const minMs = now.getTime() + minimumDeliveryTime * 60_000;
+  const minMs = now.getTime() + delayMinutes * 60_000;
   const startMs =
     Math.ceil(Math.max(target.startDate.getTime(), minMs) / stepMs) * stepMs;
-  const endMs = target.maxOrderDate.getTime();
+  const endMs = target.closingDate.getTime();
   const options: Date[] = [];
 
   for (let time = startMs; time <= endMs; time += stepMs) {

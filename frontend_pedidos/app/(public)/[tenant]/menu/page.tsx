@@ -5,6 +5,7 @@ import { getProducts } from '@/lib/api/products';
 import { InfoNegocioModal } from '@/components/public/InfoNegocioModal';
 import { CategoryNav } from '@/components/public/CategoryNav';
 import { AddToCartButton } from '@/components/public/AddToCartButton';
+import { DelayNotice } from '@/components/public/DelayNotice';
 import { ClosedNotice } from '@/components/public/ClosedNotice';
 import { PublicHeader } from '@/components/public/PublicHeader';
 import { PublicBottomNav } from '@/components/public/PublicBottomNav';
@@ -114,6 +115,7 @@ export default async function MenuDigitalPage({
 
         <main className="flex-1 pb-28">
           <ClosedNotice tenant={tenant} />
+          <DelayNotice tenant={tenant} />
           {allCategories.length === 0 ? (
             <div className="flex items-center justify-center h-40 text-[var(--color-muted)] italic">
               No hay productos disponibles por ahora.

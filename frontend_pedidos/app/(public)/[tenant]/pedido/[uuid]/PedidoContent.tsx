@@ -6,6 +6,7 @@ import { PublicHeader } from '@/components/public/PublicHeader';
 import { WhatsappIcon } from '@/components/ui/WhatsappIcon';
 import { type OrderResponseDto } from '@/lib/api/orders';
 import { type TenantConfigResponseDto } from '@/lib/api/tenants';
+import { getShortestDelay } from '@/lib/utils/delay';
 import {
   formatSlot,
   getEffectiveDaySchedule,
@@ -67,7 +68,7 @@ export function PedidoContent({
     ? getTargetShift(
         tenant.schedule.regular,
         tenant.schedule.exceptions,
-        tenant.minimumDeliveryTime,
+        getShortestDelay(tenant),
         now,
       )
     : null;

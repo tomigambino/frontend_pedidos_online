@@ -9,6 +9,7 @@ import { useCart } from '@/lib/context/CartContext';
 import { ApiError } from '@/lib/api/client';
 import { type TenantConfigResponseDto } from '@/lib/api/tenants';
 import { createOrder, type PaymentMethod, type DeliveryType, type CreateOrderDto } from '@/lib/api/orders';
+import { formatDelay, getDelay } from '@/lib/utils/delay';
 import { formatClock, formatPrice } from '@/lib/utils/format';
 import { writeActiveOrder } from '@/lib/utils/active-order';
 import {
@@ -36,7 +37,7 @@ export function CheckoutContent({
   const [deliveryAgreed, setDeliveryAgreed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<{name?: string; phone?: string; address?: string; deliveryAgreed?: string}>({});
+  const [fieldErrors, setFieldErrors] = useState<{name?: string; phone?: string; address?: string; deliveryAgreed?: string; time?: string}>({});
   const [now, setNow] = useState<Date | null>(null);
   const [selectedTime, setSelectedTime] = useState('');
   const [showTimeWarning, setShowTimeWarning] = useState(false);
@@ -51,6 +52,7 @@ export function CheckoutContent({
   const errorRef = useRef<HTMLDivElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const phoneRef = useRef<HTMLInputElement>(null);
+  const timeRef = useRef<HTMLSelectElement>(null);
   const addressRef = useRef<HTMLInputElement>(null);
 
   // El botón de enviar queda al final: en celular el error de arriba no se ve.
@@ -60,25 +62,29 @@ export function CheckoutContent({
 
   const subtotal = items.reduce((s, i) => s + i.price * i.quantity, 0);
 
+  const delay = getDelay(tenant, deliveryType);
   const target =
     now !== null
       ? getTargetShift(
           tenant.schedule.regular,
           tenant.schedule.exceptions,
-          tenant.minimumDeliveryTime,
+          delay,
           now,
         )
       : null;
   const timeOptions = useMemo(
     () =>
       now !== null && target !== null
-        ? buildTimeOptions(target, tenant.minimumDeliveryTime, now)
+        ? buildTimeOptions(target, delay, now)
         : [],
-    [target, tenant.minimumDeliveryTime, now],
+    [target, delay, now],
   );
 
   const isUpcomingShift =
     target !== null && now !== null && target.startDate > now;
+  // "Lo antes posible" necesita al local atendiendo: fuera de turno solo se programa.
+  const canOrderNow = target !== null && !isUpcomingShift;
+  const noShiftLeft = now !== null && target === null;
   const targetLabel = target
     ? `${isUpcomingShift ? 'Próximo turno' : 'Horario del turno'}: ${target.openingTime.slice(0, 5)} a ${target.closingTime.slice(0, 5)}${
         target.closesNextDay ? ' (cierra al día siguiente)' : ''
@@ -147,11 +153,13 @@ export function CheckoutContent({
     }
     if (deliveryType === 'ENVIO_DOMICILIO' && !hasFixedDelivery && !deliveryAgreed) newErrors.deliveryAgreed = 'Aceptá el acuerdo de envío para continuar';
 
+    if (!canOrderNow && !selectedTime) newErrors.time = 'Elegí para qué horario querés el pedido';
+
     setFieldErrors(newErrors);
 
     const firstErrorKey = Object.keys(newErrors)[0];
     if (firstErrorKey) {
-      const refMap = { name: nameRef, phone: phoneRef, address: addressRef };
+      const refMap = { name: nameRef, phone: phoneRef, address: addressRef, time: timeRef };
       refMap[firstErrorKey as keyof typeof refMap]?.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
@@ -356,6 +364,12 @@ export function CheckoutContent({
               )}
             </div>
 
+            {noShiftLeft && tenant.isOpen && (
+              <div role="status" className="bg-white p-6 rounded-xl shadow-[0px_4px_20px_rgba(0,0,0,0.05)] text-sm text-[var(--color-foreground)]">
+                El local ya no toma pedidos {deliveryType === 'ENVIO_DOMICILIO' ? 'con envío' : 'para retirar'} por hoy.
+              </div>
+            )}
+
             {target && (
               <div className="bg-white p-6 rounded-xl shadow-[0px_4px_20px_rgba(0,0,0,0.05)] space-y-4">
                 <h2 className="text-[var(--color-foreground)] font-bold text-lg leading-tight">
@@ -367,6 +381,7 @@ export function CheckoutContent({
                       ¿Para qué horario?
                     </label>
                     <select
+                      ref={timeRef}
                       value={selectedTime}
                       onChange={(e) => {
                         setSelectedTime(e.target.value);
@@ -375,7 +390,9 @@ export function CheckoutContent({
                       disabled={submitting}
                       className="w-full h-12 rounded-xl border border-gray-200 px-4 text-[var(--color-foreground)] text-base outline-none focus:border-[var(--color-primary)] focus:ring-1 focus:ring-[var(--color-primary)] transition-colors bg-white disabled:opacity-60"
                     >
-                      <option value="">Lo antes posible</option>
+                      <option value="" disabled={!canOrderNow}>
+                        {canOrderNow ? 'Lo antes posible' : 'Elegí un horario'}
+                      </option>
                       {timeOptions.map((option) => {
                         const value = option.toISOString();
                         return (
@@ -385,9 +402,15 @@ export function CheckoutContent({
                         );
                       })}
                     </select>
+                    {fieldErrors.time && <p className="text-red-600 text-xs">{fieldErrors.time}</p>}
+                    {canOrderNow && !selectedTime && delay > 0 && (
+                      <p className="text-sm text-[var(--color-foreground)]">
+                        Demora aproximada: <span className="font-bold">{formatDelay(delay)}</span>
+                      </p>
+                    )}
                     {showTimeWarning && (
                       <p className="text-xs text-red-600 font-medium">
-                        El horario que elegiste ya no está disponible; elegí otro o dejalo en “Lo antes posible”.
+                        El horario que elegiste ya no está disponible; elegí otro{canOrderNow ? ' o dejalo en “Lo antes posible”' : ''}.
                       </p>
                     )}
                     <p className="text-xs text-[var(--color-muted)]">
@@ -522,11 +545,11 @@ export function CheckoutContent({
                 </div>
                 <button
                   type="submit"
-                  disabled={submitting || !tenant.isOpen}
+                  disabled={submitting || !tenant.isOpen || noShiftLeft}
                   className="w-full h-14 bg-[var(--color-primary)] text-[var(--color-primary-foreground)] rounded-xl font-bold text-base shadow-lg active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 flex items-center justify-center gap-2"
                 >
                   <span>
-                    {!tenant.isOpen ? 'Local cerrado' : submitting ? 'Creando pedido...' : 'Enviar pedido'}
+                    {!tenant.isOpen ? 'Local cerrado' : noShiftLeft ? 'Fuera de horario' : submitting ? 'Creando pedido...' : 'Enviar pedido'}
                   </span>
                   {tenant.isOpen && !submitting && <span className="material-symbols-outlined">send</span>}
                 </button>

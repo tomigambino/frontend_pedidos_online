@@ -32,7 +32,9 @@ export interface TenantConfigResponseDto {
   isOpen: boolean;
   deliveryCostEnabled: boolean;
   deliveryCost: number | null;
-  minimumDeliveryTime: number;
+  /** Demora habitual en minutos; 0 si el local no la cargó. */
+  pickupDelayMinutes: number;
+  deliveryDelayMinutes: number;
   cbu: string | null;
   alias: string | null;
   accountHolder: string | null;
@@ -63,7 +65,8 @@ export interface UpdateTenantDto {
   isOpen?: boolean;
   deliveryCostEnabled?: boolean;
   deliveryCost?: number | null;
-  minimumDeliveryTime?: number;
+  pickupDelayMinutes?: number;
+  deliveryDelayMinutes?: number;
 }
 
 const EXCLUDED_KEYS = new Set(['logo', 'banner']);
