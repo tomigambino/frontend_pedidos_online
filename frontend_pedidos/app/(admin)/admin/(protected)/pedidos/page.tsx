@@ -2,7 +2,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { PedidosPageClient } from '@/components/admin/PedidosPageClient';
 import { getMe, type AdminSession } from '@/lib/api/auth';
-import { getOrderCounts, getOrdersFiltered } from '@/lib/api/orders';
+import { getOrderCounts, getOrdersFiltered, ORDERS_PAGE_SIZE } from '@/lib/api/orders';
 import { getTenantAvailability } from '@/lib/api/tenants';
 
 export default async function PedidosPage({
@@ -21,7 +21,11 @@ export default async function PedidosPage({
   }
 
   const [orders, counts, tenant] = await Promise.all([
-    getOrdersFiltered(session.tenantSlug, { jornada: 'actual' }, cookie),
+    getOrdersFiltered(
+      session.tenantSlug,
+      { jornada: 'actual', limit: ORDERS_PAGE_SIZE },
+      cookie,
+    ),
     getOrderCounts(session.tenantSlug, { jornada: 'actual' }, cookie),
     getTenantAvailability(session.tenantSlug),
   ]);
@@ -29,7 +33,7 @@ export default async function PedidosPage({
   return (
     <div className="max-w-7xl mx-auto px-4 md:px-8 py-8">
       <PedidosPageClient
-        initialOrders={orders.data}
+        initialOrders={orders}
         initialCounts={counts}
         tenantSlug={session.tenantSlug}
         tenant={tenant}

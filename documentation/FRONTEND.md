@@ -144,6 +144,7 @@ Archivos: `app/(admin)/admin/(protected)/pedidos/page.tsx` + `components/admin/P
 
 - **Polling** cada 20 s (`POLL_INTERVAL_MS = 20000`), solo si `document.visibilityState === 'visible'`.
 - **Filtros**: búsqueda por texto, rango de fechas (`dateFrom`/`dateTo`), estado (select). "Hoy" pide la jornada en curso (`jornada=actual`), no el día calendario.
+- **Paginación**: 30 pedidos por página (`ORDERS_PAGE_SIZE`), con `components/admin/Pagination.tsx`, que también usa el menú. Los controles aparecen solo si hay más de una página. El polling conserva la página; cambiar un filtro vuelve a la primera.
 - **Contadores por estado**: `getOrderCounts` devuelve `Record<OrderStatus, number>` mostrados en chips.
 - **Pedido manual**: el botón "Crear pedido" abre `CreateOrderModal`, que usa el mismo endpoint que el checkout.
 - **Impresión**: `OrderPrintDialog` imprime la comanda de cocina y el recibo del cliente.

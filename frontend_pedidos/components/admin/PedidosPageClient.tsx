@@ -1,20 +1,26 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { PedidosFiltersBar } from '@/components/admin/PedidosFiltersBar';
 import { PedidosGrid } from '@/components/admin/PedidosGrid';
 import { CreateOrderModal } from '@/components/admin/CreateOrderModal';
+import { Pagination } from '@/components/admin/Pagination';
 import { OrderPrintDialog } from '@/components/admin/OrderPrintDialog';
 import { Toast, useToast } from '@/components/admin/Toast';
 import { usePedidosFilters } from '@/hooks/usePedidosFilters';
 import {
   getOrderCounts,
   getOrdersFiltered,
+  ORDERS_PAGE_SIZE,
   type OrderResponseDto,
   type OrderStatus,
 } from '@/lib/api/orders';
 import { getProducts, type ProductResponseDto } from '@/lib/api/products';
-import { getCategories, type CategoryResponseDto } from '@/lib/api/categories';
+import {
+  getCategories,
+  type CategoryResponseDto,
+  type PaginatedResponse,
+} from '@/lib/api/categories';
 import type { TenantConfigResponseDto } from '@/lib/api/tenants';
 
 const POLL_INTERVAL_MS = 20000;
@@ -26,7 +32,7 @@ export function PedidosPageClient({
   tenant,
   autoCreate = false,
 }: {
-  initialOrders: OrderResponseDto[];
+  initialOrders: PaginatedResponse<OrderResponseDto>;
   initialCounts: Record<OrderStatus, number>;
   tenantSlug: string;
   tenant: TenantConfigResponseDto;
@@ -34,7 +40,9 @@ export function PedidosPageClient({
 }) {
   const filtersHook = usePedidosFilters();
   const { search, isToday, dateFrom, dateTo, status } = filtersHook;
-  const [orders, setOrders] = useState(initialOrders);
+  const [ordersPage, setOrdersPage] = useState(initialOrders);
+  const [page, setPage] = useState(1);
+  const lastRequest = useRef(0);
   const [counts, setCounts] = useState(initialCounts);
   const [createOpen, setCreateOpen] = useState(false);
   const [printOrder, setPrintOrder] = useState<OrderResponseDto | null>(null);
@@ -43,19 +51,44 @@ export function PedidosPageClient({
   const [productsLoading, setProductsLoading] = useState(false);
   const { toast, show } = useToast();
 
+  // Otro filtro es otra lista: se vuelve a la primera página.
+  const filterKey = JSON.stringify([
+    search,
+    status,
+    isToday ? 'jornada' : [dateFrom, dateTo],
+  ]);
+  const [prevFilterKey, setPrevFilterKey] = useState(filterKey);
+  if (filterKey !== prevFilterKey) {
+    setPrevFilterKey(filterKey);
+    setPage(1);
+  }
+
   const fetchData = useCallback(async () => {
+    const request = ++lastRequest.current;
     const period = isToday ? { jornada: 'actual' as const } : { dateFrom, dateTo };
     try {
       const [ordersRes, countsRes] = await Promise.all([
-        getOrdersFiltered(tenantSlug, { search, ...period, status }),
+        getOrdersFiltered(tenantSlug, {
+          search,
+          ...period,
+          status,
+          page,
+          limit: ORDERS_PAGE_SIZE,
+        }),
         getOrderCounts(tenantSlug, { search, ...period }),
       ]);
-      setOrders(ordersRes.data);
+      // Una respuesta que llega tarde no pisa la página o el filtro actual.
+      if (request !== lastRequest.current) return;
       setCounts(countsRes);
+      if (ordersRes.data.length === 0 && page > 1) {
+        setPage(Math.max(1, Math.min(page - 1, ordersRes.totalPages)));
+        return;
+      }
+      setOrdersPage(ordersRes);
     } catch {
       // mantener datos actuales; el próximo poll reintenta
     }
-  }, [tenantSlug, search, isToday, dateFrom, dateTo, status]);
+  }, [tenantSlug, search, isToday, dateFrom, dateTo, status, page]);
 
   useEffect(() => {
     const timeout = setTimeout(fetchData, 0);
@@ -107,10 +140,18 @@ export function PedidosPageClient({
     return () => clearTimeout(timeout);
   }, [autoCreate, openCreateOrder]);
 
+  function handlePageChange(next: number) {
+    setPage(next);
+    window.scrollTo({ top: 0 });
+  }
+
   function handleCreated() {
     show('Pedido creado correctamente');
     fetchData();
   }
+
+  const firstShown = (ordersPage.page - 1) * ordersPage.limit + 1;
+  const lastShown = firstShown + ordersPage.data.length - 1;
 
   return (
     <>
@@ -131,11 +172,23 @@ export function PedidosPageClient({
 
       <PedidosFiltersBar filtersHook={filtersHook} counts={counts} />
       <PedidosGrid
-        initialOrders={orders}
+        initialOrders={ordersPage.data}
         tenantSlug={tenantSlug}
         onOrderUpdated={fetchData}
         onPrint={setPrintOrder}
       />
+      {ordersPage.totalPages > 1 && (
+        <div className="mt-8 text-center">
+          <p className="text-sm text-muted">
+            Mostrando {firstShown}–{lastShown} de {ordersPage.total} pedidos
+          </p>
+          <Pagination
+            page={page}
+            totalPages={ordersPage.totalPages}
+            onPageChange={handlePageChange}
+          />
+        </div>
+      )}
 
       {createOpen && (
         <CreateOrderModal

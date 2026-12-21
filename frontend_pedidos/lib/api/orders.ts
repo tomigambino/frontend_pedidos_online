@@ -117,6 +117,9 @@ export function getOrdersAdmin(
   );
 }
 
+/** Pedidos por página en la lista del panel. */
+export const ORDERS_PAGE_SIZE = 30;
+
 export interface OrderFilters {
   status?: OrderStatus;
   search?: string;
