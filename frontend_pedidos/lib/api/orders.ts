@@ -1,5 +1,5 @@
 import { API_URL, apiClient } from './client';
-import { PaginatedResponse } from './categories';
+import type { PaginatedResponse } from './pagination';
 
 export type PaymentMethod = 'EFECTIVO' | 'TRANSFERENCIA' | 'TARJETA_DEBITO';
 export type DeliveryType = 'RETIRO_LOCAL' | 'ENVIO_DOMICILIO';

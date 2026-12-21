@@ -16,11 +16,11 @@ import {
   type OrderResponseDto,
   type OrderStatus,
 } from '@/lib/api/orders';
+import type { PaginatedResponse } from '@/lib/api/pagination';
 import { getProducts, type ProductResponseDto } from '@/lib/api/products';
 import {
   getCategories,
   type CategoryResponseDto,
-  type PaginatedResponse,
 } from '@/lib/api/categories';
 import type { TenantConfigResponseDto } from '@/lib/api/tenants';
 
@@ -122,12 +122,12 @@ export function PedidosPageClient({
     setCreateOpen(true);
     setProductsLoading(true);
     try {
-      const [productsRes, categoriesRes] = await Promise.all([
+      const [allProducts, allCategories] = await Promise.all([
         getProducts(tenantSlug),
         getCategories(tenantSlug),
       ]);
-      setProducts(productsRes.data);
-      setCategories(categoriesRes.data);
+      setProducts(allProducts);
+      setCategories(allCategories);
     } catch {
       show('No se pudieron cargar los productos', 'error');
     } finally {

@@ -69,20 +69,18 @@ export default async function MenuDigitalPage({
 }) {
   const { tenant: slug } = await params;
 
-  const [tenant, categoriesRes, productsRes] = await Promise.all([
+  const [tenant, allCategories, allProducts] = await Promise.all([
     getTenantAvailability(slug),
     getCategories(slug),
     getProducts(slug),
   ]);
 
-  const productsByCategory = new Map<string, typeof productsRes.data>();
-  for (const product of productsRes.data) {
+  const productsByCategory = new Map<string, typeof allProducts>();
+  for (const product of allProducts) {
     const existing = productsByCategory.get(product.categoryId) ?? [];
     existing.push(product);
     productsByCategory.set(product.categoryId, existing);
   }
-
-  const allCategories = categoriesRes.data;
 
   return (
     <>

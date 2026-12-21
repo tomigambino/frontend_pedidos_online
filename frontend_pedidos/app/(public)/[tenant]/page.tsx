@@ -26,7 +26,7 @@ export default async function MenuPage({
 }) {
   const { tenant: slug } = await params;
 
-  const [tenant, categoriesRes] = await Promise.all([
+  const [tenant, categories] = await Promise.all([
     getTenantAvailability(slug),
     getCategories(slug),
   ]);
@@ -112,7 +112,7 @@ export default async function MenuPage({
         <section className="max-w-7xl mx-auto px-4 py-8" id="menu">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="grid grid-cols-2 gap-4 md:col-span-3">
-              {categoriesRes.data.map((category) => (
+              {categories.map((category) => (
                 <a
                   key={category.id}
                   href={`/${slug}/menu#section-${category.id}`}

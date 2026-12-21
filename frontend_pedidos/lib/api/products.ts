@@ -1,5 +1,5 @@
 import { apiClient } from './client';
-import type { PaginatedResponse } from './categories';
+import { fetchAllPages, MAX_PAGE_SIZE, type PaginatedResponse } from './pagination';
 
 export interface ProductResponseDto {
   id: string;
@@ -19,15 +19,19 @@ export interface ProductFormValues {
   image: File | null;
 }
 
-export function getProducts(slug: string, page = 1, limit = 100) {
-  return apiClient<PaginatedResponse<ProductResponseDto>>(
-    `/${slug}/products?page=${page}&limit=${limit}`,
+export function getProducts(slug: string) {
+  return fetchAllPages((page) =>
+    apiClient<PaginatedResponse<ProductResponseDto>>(
+      `/${slug}/products?page=${page}&limit=${MAX_PAGE_SIZE}`,
+    ),
   );
 }
 
-export function getProductsAdmin(slug: string, page = 1, limit = 100) {
-  return apiClient<PaginatedResponse<ProductResponseDto>>(
-    `/${slug}/products/admin?page=${page}&limit=${limit}`,
+export function getProductsAdmin(slug: string) {
+  return fetchAllPages((page) =>
+    apiClient<PaginatedResponse<ProductResponseDto>>(
+      `/${slug}/products/admin?page=${page}&limit=${MAX_PAGE_SIZE}`,
+    ),
   );
 }
 

@@ -26,11 +26,8 @@ import { Toast, useToast } from '@/components/admin/Toast';
 import { ConfirmModal } from '@/components/admin/ConfirmModal';
 import { MoveButtons, type MoveControls } from '@/components/admin/MoveButtons';
 import { moveItem } from '@/lib/utils/move-item';
-import { Pagination } from '@/components/admin/Pagination';
 
 type Tab = 'productos' | 'categorias';
-
-const PAGE_SIZE = 100;
 
 export function MenuManager() {
   const { tenantSlug } = useAdminSession();
@@ -45,9 +42,6 @@ export function MenuManager() {
   const [categoryModalOpen, setCategoryModalOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<CategoryResponseDto | null>(null);
 
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [totalItems, setTotalItems] = useState(0);
   const [loading, setLoading] = useState(true);
 
   const [savingOrder, setSavingOrder] = useState(false);
@@ -65,22 +59,16 @@ export function MenuManager() {
     setLoading(true);
     try {
       if (tab === 'productos') {
-        const res = await getProductsAdmin(tenantSlug, page, PAGE_SIZE);
-        setProducts(res.data);
-        setTotalPages(res.totalPages);
-        setTotalItems(res.total);
+        setProducts(await getProductsAdmin(tenantSlug));
       } else {
-        const res = await getCategoriesAdmin(tenantSlug, page, PAGE_SIZE);
-        setCategories(res.data);
-        setTotalPages(res.totalPages);
-        setTotalItems(res.total);
+        setCategories(await getCategoriesAdmin(tenantSlug));
       }
     } catch {
       show('No se pudo cargar el menú', 'error');
     } finally {
       setLoading(false);
     }
-  }, [tenantSlug, tab, page, show]);
+  }, [tenantSlug, tab, show]);
 
   useEffect(() => {
     const timeout = setTimeout(loadData, 0);
@@ -89,9 +77,9 @@ export function MenuManager() {
 
   useEffect(() => {
     let active = true;
-    getCategoriesAdmin(tenantSlug, 1, 100)
-      .then((res) => {
-        if (active) setCategories(res.data);
+    getCategoriesAdmin(tenantSlug)
+      .then((data) => {
+        if (active) setCategories(data);
       })
       .catch(() => {
         if (active) show('No se pudieron cargar las categorías', 'error');
@@ -186,7 +174,6 @@ export function MenuManager() {
   const switchTab = (next: Tab) => {
     if (next === tab) return;
     setTab(next);
-    setPage(1);
   };
 
   const openCreate = () => {
@@ -212,7 +199,7 @@ export function MenuManager() {
   const stats = [
     {
       label: tab === 'productos' ? 'Total Productos' : 'Total Categorías',
-      value: totalItems,
+      value: tab === 'productos' ? products.length : categories.length,
     },
     {
       label: tab === 'productos' ? 'Activos' : 'Activas',
@@ -236,12 +223,12 @@ export function MenuManager() {
     c.name.toLowerCase().includes(normalizedSearch),
   );
 
-  // Solo se ordena con la lista completa a la vista: con una búsqueda o una página
-  // parcial se guardaría un orden a medias.
+  // Solo se ordena con la lista completa a la vista: con una búsqueda se
+  // guardaría un orden a medias.
   const isFullList =
-    normalizedSearch === '' && totalPages === 1 && (tab === 'categorias' || categoryFilter !== '');
+    normalizedSearch === '' && (tab === 'categorias' || categoryFilter !== '');
   const orderHint =
-    tab === 'productos' && normalizedSearch === '' && totalPages === 1
+    tab === 'productos' && normalizedSearch === ''
       ? 'Elegí una categoría para cambiar el orden de sus productos en el menú.'
       : null;
   const moveControls = (onMove: MoveControls['onMove']) =>
@@ -361,23 +348,17 @@ export function MenuManager() {
         <ProductsSection
           products={filteredProducts}
           moveControls={moveControls(handleMoveProduct)}
-          page={page}
-          totalPages={totalPages}
           onToggle={handleToggleProduct}
           onDelete={handleDeleteProduct}
           onEdit={openEdit}
-          onPageChange={setPage}
         />
       ) : (
         <CategoriesSection
           categories={filteredCategories}
           moveControls={moveControls(handleMoveCategory)}
-          page={page}
-          totalPages={totalPages}
           onToggle={handleToggleCategory}
           onDelete={handleDeleteCategory}
           onEdit={openEditCategory}
-          onPageChange={setPage}
         />
       )}
 
@@ -444,21 +425,15 @@ export function MenuManager() {
 function ProductsSection({
   products,
   moveControls,
-  page,
-  totalPages,
   onToggle,
   onDelete,
   onEdit,
-  onPageChange,
 }: {
   products: ProductResponseDto[];
   moveControls: MoveControls | null;
-  page: number;
-  totalPages: number;
   onToggle: (id: string, currentlyActive: boolean) => void;
   onDelete: (product: ProductResponseDto) => void;
   onEdit: (product: ProductResponseDto) => void;
-  onPageChange: (page: number) => void;
 }) {
   if (products.length === 0) {
     return <EmptyState />;
@@ -538,7 +513,6 @@ function ProductsSection({
           </div>
         ))}
       </div>
-      <Pagination page={page} totalPages={totalPages} onPageChange={onPageChange} />
     </>
   );
 }
@@ -546,21 +520,15 @@ function ProductsSection({
 function CategoriesSection({
   categories,
   moveControls,
-  page,
-  totalPages,
   onToggle,
   onDelete,
   onEdit,
-  onPageChange,
 }: {
   categories: CategoryResponseDto[];
   moveControls: MoveControls | null;
-  page: number;
-  totalPages: number;
   onToggle: (id: string, currentlyActive: boolean) => void;
   onDelete: (category: CategoryResponseDto) => void;
   onEdit: (category: CategoryResponseDto) => void;
-  onPageChange: (page: number) => void;
 }) {
   if (categories.length === 0) {
     return <EmptyState />;
@@ -684,7 +652,6 @@ function CategoriesSection({
           </tbody>
         </table>
       </div>
-      <Pagination page={page} totalPages={totalPages} onPageChange={onPageChange} />
     </>
   );
 }

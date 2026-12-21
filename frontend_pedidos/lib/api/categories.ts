@@ -1,4 +1,5 @@
 import { apiClient } from './client';
+import { fetchAllPages, MAX_PAGE_SIZE, type PaginatedResponse } from './pagination';
 
 export interface CategoryResponseDto {
   id: string;
@@ -15,23 +16,19 @@ export interface UpdateCategoryDto {
   name?: string;
 }
 
-export interface PaginatedResponse<T> {
-  data: T[];
-  total: number;
-  page: number;
-  limit: number;
-  totalPages: number;
-}
-
-export function getCategories(slug: string, page = 1, limit = 100) {
-  return apiClient<PaginatedResponse<CategoryResponseDto>>(
-    `/${slug}/categories?page=${page}&limit=${limit}`,
+export function getCategories(slug: string) {
+  return fetchAllPages((page) =>
+    apiClient<PaginatedResponse<CategoryResponseDto>>(
+      `/${slug}/categories?page=${page}&limit=${MAX_PAGE_SIZE}`,
+    ),
   );
 }
 
-export function getCategoriesAdmin(slug: string, page = 1, limit = 100) {
-  return apiClient<PaginatedResponse<CategoryResponseDto>>(
-    `/${slug}/categories/admin?page=${page}&limit=${limit}`,
+export function getCategoriesAdmin(slug: string) {
+  return fetchAllPages((page) =>
+    apiClient<PaginatedResponse<CategoryResponseDto>>(
+      `/${slug}/categories/admin?page=${page}&limit=${MAX_PAGE_SIZE}`,
+    ),
   );
 }
 

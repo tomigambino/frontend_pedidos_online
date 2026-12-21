@@ -150,7 +150,7 @@ Archivos: `app/(admin)/admin/(protected)/pedidos/page.tsx` + `components/admin/P
 - **Cobro**: `OrderPayment` marca el pedido como cobrado o lo deshace, y muestra con cuánto paga y el vuelto.
 - **Demora**: `OrderEstimate` ajusta la demora al confirmar y la hora estimada después (−10, +10, +20).
 - **Filtros**: búsqueda por texto, rango de fechas (`dateFrom`/`dateTo`), estado (select). "Hoy" pide la jornada en curso (`jornada=actual`), no el día calendario.
-- **Paginación**: 30 pedidos por página (`ORDERS_PAGE_SIZE`), con `components/admin/Pagination.tsx`, que también usa el menú. Los controles aparecen solo si hay más de una página. El polling conserva la página; cambiar un filtro vuelve a la primera.
+- **Paginación**: 30 pedidos por página (`ORDERS_PAGE_SIZE`), con `components/admin/Pagination.tsx`. Los controles aparecen solo si hay más de una página. El polling conserva la página; cambiar un filtro vuelve a la primera.
 - **Contadores por estado**: `getOrderCounts` devuelve `Record<OrderStatus, number>` mostrados en chips.
 - **Pedido manual**: el botón "Crear pedido" abre `CreateOrderModal`, que usa `POST /:tenant/orders/admin`: no tiene el límite de pedidos por minuto del checkout.
 - **Impresión**: `OrderPrintDialog` imprime la comanda de cocina y el recibo del cliente.
@@ -194,6 +194,7 @@ Archivos en `app/(admin)/admin/(protected)/configuracion/`: `config-manager.tsx`
 - **Fecha y hora locales del negocio**: `getZonedDateKey()` (`lib/utils/schedule.ts`) resuelve la fecha civil en `APP_TIMEZONE`; la usan `today()` (`lib/dates.ts`) y los formateadores de `lib/utils/format.ts`.
 - **Formato precios**: `formatPrice` de `lib/utils/format.ts`.
 - **Nombres de estados, pagos y entregas**: `lib/order-labels.ts`.
+- **Listados completos**: `getProducts` y `getCategories` (y sus versiones del panel) traen todas las páginas con `fetchAllPages` (`lib/api/pagination.ts`).
 - **Interruptores**: `components/ui/Switch.tsx`.
 - **Orden del menú**: las flechas (`MoveButtons`) aparecen con la lista completa a la vista. En productos hay que elegir una categoría.
 - **Imágenes remotas**: solo `res.cloudinary.com` (configurado en `next.config.ts` `images.remotePatterns`).
