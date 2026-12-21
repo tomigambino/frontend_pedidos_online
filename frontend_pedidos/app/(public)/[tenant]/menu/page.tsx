@@ -5,6 +5,7 @@ import { getProducts } from '@/lib/api/products';
 import { InfoNegocioModal } from '@/components/public/InfoNegocioModal';
 import { CategoryNav } from '@/components/public/CategoryNav';
 import { AddToCartButton } from '@/components/public/AddToCartButton';
+import { ClosedNotice } from '@/components/public/ClosedNotice';
 import { CartBadge } from '@/components/public/CartBadge';
 import { isValidImageUrl } from '@/lib/utils/image';
 
@@ -14,8 +15,10 @@ function formatPrice(price: number): string {
 
 function ProductCard({
   product,
+  isOpen,
 }: {
   product: { id: string; name: string; description: string; price: number; imageUrl: string | null };
+  isOpen: boolean;
 }) {
   return (
     <div className="flex items-stretch justify-between gap-4 rounded-xl bg-white p-4 shadow-sm border border-gray-100">
@@ -38,6 +41,7 @@ function ProductCard({
           name={product.name}
           price={product.price}
           imageUrl={product.imageUrl}
+          isOpen={isOpen}
         />
       </div>
       <div className="w-32 h-32 shrink-0 bg-center bg-no-repeat bg-cover rounded-lg overflow-hidden bg-gray-100 flex items-center justify-center">
@@ -121,6 +125,7 @@ export default async function MenuDigitalPage({
         </div>
 
         <main className="flex-1 pb-28">
+          <ClosedNotice tenant={tenant} />
           {allCategories.length === 0 ? (
             <div className="flex items-center justify-center h-40 text-[var(--color-muted)] italic">
               No hay productos disponibles por ahora.
@@ -140,7 +145,7 @@ export default async function MenuDigitalPage({
                   {products.length > 0 ? (
                     <div className="flex flex-col gap-4 px-4 pb-4">
                       {products.map((product) => (
-                        <ProductCard key={product.id} product={product} />
+                        <ProductCard key={product.id} product={product} isOpen={tenant.isOpen} />
                       ))}
                     </div>
                   ) : (

@@ -92,6 +92,7 @@ app/
 - **Contexto**: `CartContext` (`lib/context/CartContext.tsx`) — provider en `app/(public)/[tenant]/layout.tsx` (client boundary implícito).
 - **Clave localStorage**: `cart_<slug>`. Cada local tiene su propio carrito. La clave vieja `cart`, compartida entre locales, se elimina al cargar.
 - El provider recibe `slug` y se monta con `key={slug}`, así el estado se reinicia al cambiar de local.
+- **Local cerrado** (`tenant.isOpen = false`, interruptor manual): `components/public/ClosedNotice.tsx` avisa en el menú, el carrito y el checkout. No se puede agregar productos, continuar ni enviar el pedido; el carrito guardado se conserva y se puede editar o vaciar. El próximo turno que muestra el aviso es orientativo.
 
 ---
 
@@ -119,6 +120,8 @@ Archivo: `app/(public)/[tenant]/checkout/CheckoutContent.tsx`
 **Total mostrado**: `subtotal + costo fijo de envío` en envíos a domicilio. El envío "a coordinar" no se suma. Coincide con el total que guarda el backend.
 
 **Horario de entrega o retiro**: el cliente puede elegir uno dentro del turno objetivo (`buildTimeOptions` en `lib/utils/schedule.ts`), que respeta el tiempo mínimo configurado.
+
+**Cierre con el checkout abierto**: el backend rechaza el pedido, se muestra su mensaje y `router.refresh()` actualiza los datos del local. No se pierden el carrito ni el formulario.
 
 ---
 

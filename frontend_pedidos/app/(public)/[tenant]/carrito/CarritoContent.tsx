@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
+import { ClosedNotice } from '@/components/public/ClosedNotice';
 import { useCart } from '@/lib/context/CartContext';
 import { type TenantConfigResponseDto } from '@/lib/api/tenants';
 
@@ -49,6 +50,8 @@ export function CarritoContent({
             <div className="flex w-12 items-center justify-end" />
           </div>
         </div>
+
+        <ClosedNotice tenant={tenant} />
 
         <main className="flex-1 flex flex-col items-center justify-center gap-6 px-4">
           <span className="material-symbols-outlined text-6xl text-[var(--color-muted)]">
@@ -116,6 +119,8 @@ export function CarritoContent({
             <div className="flex w-12 items-center justify-end" />
           </div>
         </div>
+
+        <ClosedNotice tenant={tenant} />
 
         <main className="flex-1 px-4 py-6 pb-32">
           <h1 className="text-[var(--color-foreground)] text-[24px] font-bold leading-tight tracking-[-0.015em] mb-6">
@@ -217,9 +222,10 @@ export function CarritoContent({
             </div>
             <button
               onClick={() => router.push(`/${slug}/checkout`)}
-              className="w-full mt-8 bg-[var(--color-primary)] text-[var(--color-primary-foreground)] text-base font-bold py-4 rounded-xl shadow-lg active:scale-[0.98] transition-all"
+              disabled={!tenant.isOpen}
+              className="w-full mt-8 bg-[var(--color-primary)] text-[var(--color-primary-foreground)] text-base font-bold py-4 rounded-xl shadow-lg active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100"
             >
-              Continuar
+              {tenant.isOpen ? 'Continuar' : 'Local cerrado'}
             </button>
           </div>
         </main>

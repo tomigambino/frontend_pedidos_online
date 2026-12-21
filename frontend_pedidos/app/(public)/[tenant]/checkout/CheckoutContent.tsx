@@ -3,7 +3,9 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
+import { ClosedNotice } from '@/components/public/ClosedNotice';
 import { useCart } from '@/lib/context/CartContext';
+import { ApiError } from '@/lib/api/client';
 import { type TenantConfigResponseDto } from '@/lib/api/tenants';
 import { createOrder, type PaymentMethod, type DeliveryType, type CreateOrderDto } from '@/lib/api/orders';
 import { writeActiveOrder } from '@/lib/utils/active-order';
@@ -60,9 +62,15 @@ export function CheckoutContent({
     return () => clearInterval(interval);
   }, []);
 
+  const errorRef = useRef<HTMLDivElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const phoneRef = useRef<HTMLInputElement>(null);
   const addressRef = useRef<HTMLInputElement>(null);
+
+  // El botón de enviar queda al final: en celular el error de arriba no se ve.
+  useEffect(() => {
+    if (error) errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [error]);
 
   const subtotal = items.reduce((s, i) => s + i.price * i.quantity, 0);
 
@@ -127,6 +135,8 @@ export function CheckoutContent({
             <div className="flex w-12 items-center justify-end" />
           </div>
         </div>
+
+        <ClosedNotice tenant={tenant} />
 
         <main className="flex-1 flex flex-col items-center justify-center gap-6 px-4">
           <span className="material-symbols-outlined text-6xl text-[var(--color-muted)]">
@@ -211,6 +221,8 @@ export function CheckoutContent({
       router.push(`/${slug}/pedido/${res.trackingUuid}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al crear el pedido');
+      // Si el local cerró mientras tanto, actualiza sus datos sin perder el formulario.
+      if (err instanceof ApiError && err.status === 400) router.refresh();
     } finally {
       setSubmitting(false);
     }
@@ -236,13 +248,19 @@ export function CheckoutContent({
         </div>
       </div>
 
+      {!error && <ClosedNotice tenant={tenant} />}
+
       <form onSubmit={handleSubmit} className="flex-1 px-4 py-6 pb-32 max-w-7xl mx-auto w-full">
         <h1 className="text-[var(--color-foreground)] text-[24px] font-bold leading-tight tracking-[-0.015em] mb-6">
           Finalizar pedido
         </h1>
 
         {error && (
-          <div className="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm font-medium">
+          <div
+            ref={errorRef}
+            role="alert"
+            className="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm font-medium"
+          >
             {error}
           </div>
         )}
@@ -550,11 +568,13 @@ export function CheckoutContent({
                 </div>
                 <button
                   type="submit"
-                  disabled={submitting}
-                  className="w-full h-14 bg-[var(--color-primary)] text-[var(--color-primary-foreground)] rounded-xl font-bold text-base shadow-lg active:scale-[0.98] transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+                  disabled={submitting || !tenant.isOpen}
+                  className="w-full h-14 bg-[var(--color-primary)] text-[var(--color-primary-foreground)] rounded-xl font-bold text-base shadow-lg active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 flex items-center justify-center gap-2"
                 >
-                  <span>{submitting ? 'Creando pedido...' : 'Enviar pedido'}</span>
-                  {!submitting && <span className="material-symbols-outlined">send</span>}
+                  <span>
+                    {!tenant.isOpen ? 'Local cerrado' : submitting ? 'Creando pedido...' : 'Enviar pedido'}
+                  </span>
+                  {tenant.isOpen && !submitting && <span className="material-symbols-outlined">send</span>}
                 </button>
               </div>
             </div>
