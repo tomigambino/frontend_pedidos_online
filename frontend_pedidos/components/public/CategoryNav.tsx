@@ -66,10 +66,13 @@ export function CategoryNav({ categories }: { categories: Category[] }) {
     }
   };
 
+  // Hasta medir la posición, la marcada es la primera.
+  const currentId = activeId ?? (categories[0] ? `section-${categories[0].id}` : null);
+
   return (
     <div className="flex gap-3 p-3 overflow-x-auto hide-scrollbar">
       {categories.map((cat) => {
-        const isActive = activeId === `section-${cat.id}`;
+        const isActive = currentId === `section-${cat.id}`;
         return (
           <button
             key={cat.id}
