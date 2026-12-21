@@ -1,4 +1,4 @@
-import { apiClient } from './client';
+import { API_URL, apiClient } from './client';
 import { PaginatedResponse } from './categories';
 
 export type PaymentMethod = 'EFECTIVO' | 'TRANSFERENCIA' | 'TARJETA_DEBITO';
@@ -94,6 +94,11 @@ export interface WhatsappLinkResponseDto {
 
 export function getOrderByTracking(slug: string, trackingUuid: string) {
   return apiClient<OrderResponseDto>(`/${slug}/orders/${trackingUuid}/track`);
+}
+
+/** Canal en vivo del seguimiento, para EventSource. */
+export function orderStreamUrl(slug: string, trackingUuid: string): string {
+  return `${API_URL}/${slug}/orders/${trackingUuid}/status-stream`;
 }
 
 export function createOrder(slug: string, dto: CreateOrderDto) {

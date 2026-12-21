@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
 import { PublicHeader } from '@/components/public/PublicHeader';
 import { WhatsappIcon } from '@/components/ui/WhatsappIcon';
 import { type OrderResponseDto } from '@/lib/api/orders';
@@ -13,12 +12,12 @@ import {
   getTargetShift,
   getZonedDateKey,
 } from '@/lib/utils/schedule';
+import { useOrderTracking } from '@/hooks/useOrderTracking';
 import { clearActiveOrder, readActiveOrder } from '@/lib/utils/active-order';
-import { formatPrice } from '@/lib/utils/format';
+import { formatClock, formatPrice } from '@/lib/utils/format';
 import { getTotalLines } from '@/lib/utils/order-totals';
 import { formatOrderCode } from '@/lib/utils/order-code';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL;
 const STEPS = ['PENDIENTE', 'EN_PREPARACION', 'LISTO', 'ENTREGADO'] as const;
 const TERMINAL_NEGATIVE = ['CANCELADO', 'NO_RETIRADO'];
 
@@ -52,8 +51,11 @@ export function PedidoContent({
   order: OrderResponseDto;
   tenant: TenantConfigResponseDto;
 }) {
-  const router = useRouter();
-  const [status, setStatus] = useState(initialOrder.status);
+  const { status, estimatedReadyAt, reconnecting } = useOrderTracking(
+    slug,
+    initialOrder.trackingUuid,
+    initialOrder,
+  );
   const [now, setNow] = useState<Date | null>(null);
 
   useEffect(() => {
@@ -81,27 +83,6 @@ export function PedidoContent({
       ).slots.map(formatSlot).join(', ')
     : '';
   const scheduleLabel = target ? formatSlot(target) : fallbackLabel;
-
-  useEffect(() => {
-    if (isTerminal) return;
-
-    const url = `${API_URL}/${slug}/orders/${initialOrder.trackingUuid}/status-stream`;
-    const es = new EventSource(url);
-
-    es.onmessage = (event) => {
-      const newStatus = event.data;
-      setStatus(newStatus);
-      if (newStatus === 'ENTREGADO' || TERMINAL_NEGATIVE.includes(newStatus)) {
-        es.close();
-      }
-    };
-
-    es.onerror = () => {
-      es.close();
-    };
-
-    return () => es.close();
-  }, [slug, initialOrder.trackingUuid, isTerminal]);
 
   useEffect(() => {
     if (!isTerminal) return;
@@ -208,6 +189,20 @@ export function PedidoContent({
                   {statusInfo.title}
                 </h2>
                 <p className="text-[var(--color-muted)] text-sm">{statusInfo.description}</p>
+                {status === 'EN_PREPARACION' && estimatedReadyAt && (
+                  <p className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[var(--color-primary)]/10 px-4 py-2 font-bold text-[var(--color-foreground)]">
+                    <span className="material-symbols-outlined text-[var(--color-primary)]" aria-hidden="true">
+                      schedule
+                    </span>
+                    {initialOrder.deliveryType === 'ENVIO_DOMICILIO' ? 'Llega' : 'Listo'} aprox.{' '}
+                    {formatClock(estimatedReadyAt)}
+                  </p>
+                )}
+                {reconnecting && (
+                  <p role="status" className="mt-3 text-xs text-[var(--color-muted)]">
+                    Reconectando para actualizar el estado…
+                  </p>
+                )}
               </div>
             </div>
           </section>

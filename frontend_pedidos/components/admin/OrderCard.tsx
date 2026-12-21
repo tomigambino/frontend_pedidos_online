@@ -195,7 +195,7 @@ export function OrderCard({
       )}
       {order.status === 'EN_PREPARACION' && !isScheduled && (
         <OrderEstimate
-          label="Listo aprox."
+          label={order.deliveryType === 'ENVIO_DOMICILIO' ? 'Llega aprox.' : 'Listo aprox.'}
           value={order.estimatedReadyAt ? formatClock(order.estimatedReadyAt) : 'Sin estimar'}
           canSubtract={order.estimatedReadyAt !== null}
           disabled={saving}
