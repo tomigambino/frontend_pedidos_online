@@ -2,11 +2,13 @@
 
 ## 1. Stack y versiones
 
-- **Next.js** 16.2.10 (App Router, RSC por defecto)
+- **Next.js** 16.5.3 (App Router, RSC por defecto)
 - **React** 19.2.4 / React DOM 19.2.4
 - **TypeScript** 5.x
 - **Tailwind CSS** 4.x (PostCSS plugin)
 - **ESLint** 9.x (config flat)
+- **Vitest** 4.x para los tests de `lib/` (`npm test`)
+- **qrcode-generator** para el QR del menú
 - **Node** ≥20 (tipos en `@types/node`)
 
 Variables de entorno usadas (`.env`):
@@ -44,8 +46,7 @@ app/
 │           ├── menu/page.tsx
 │           ├── pedidos/page.tsx
 │           └── configuracion/page.tsx
-├── register/page.tsx        # Registro de negocio (form completo)
-└── registro/page.tsx        # Placeholder "Registro de negocio"
+└── register/page.tsx        # Registro de negocio (form completo)
 ```
 
 ### Tabla ruta → funcionalidad
@@ -61,12 +62,9 @@ app/
 | `/admin/login` | Login admin → setea cookie HttpOnly, redirect a `/admin/dashboard` |
 | `/admin/dashboard` | Métricas del día, pedidos activos, toggle abrir/cerrar local |
 | `/admin/menu` | CRUD categorías y productos (modales) |
-| `/admin/pedidos` | Lista con polling 20s, filtros, contadores por estado, acciones |
+| `/admin/pedidos` | Lista con actualización automática, filtros, contadores por estado, acciones |
 | `/admin/configuracion` | 7 secciones editables por sección (ver §9) |
 | `/register` | Registro completo de negocio (email, pass, nombre, slug) |
-| `/registro` | **Placeholder** — solo muestra "Registro de negocio" |
-
-> **Duplicadas:** `/register` y `/registro` coexisten. `/register` es el formulario real de registro de negocio; `/registro` es un stub sin funcionalidad. No redirigen entre sí.
 
 ---
 
@@ -76,6 +74,7 @@ app/
 - `lib/api/client.ts`: todas las llamadas usan `credentials: 'include'` para enviar la cookie automáticamente.
 - `app/(admin)/admin/(protected)/layout.tsx`: Server Component que llama `getMe(cookie)` (lee cookie del request y la reenvía al backend). Si falla → `redirect('/admin/login')`.
 - `AdminSessionProvider` (client) expone `AdminSession` (email, tenantSlug, tenantName) vía contexto a todo el panel admin.
+- `AccountMenu` (encabezado del panel): cerrar sesión en este dispositivo o en todos. Al salir se recarga la página, para no dejar datos en memoria.
 
 ---
 
@@ -83,7 +82,8 @@ app/
 
 - **Slug en URL**: `app/(public)/[tenant]/` — el slug identifica al negocio.
 - **Layout público** (`app/(public)/[tenant]/layout.tsx`): `getTenantAvailability(slug)` en RSC; inyecta CSS vars `--color-primary` y `--color-secondary` en `style` del contenedor raíz.
-- **Tema dinámico**: componentes consumen `var(--color-primary)`, `var(--color-secondary)`, `var(--color-foreground)`, `var(--color-muted)` definidas en `globals.css` y sobrescritas por tenant.
+- **Tema dinámico**: componentes consumen `var(--color-primary)`, `var(--color-secondary)`, `var(--color-foreground)`, `var(--color-muted)` definidas en `globals.css` y sobrescritas por tenant. No hay modo oscuro.
+- Piezas compartidas de las pantallas públicas: `PublicHeader`, `PublicBottomNav`, `ClosedNotice` y `DelayNotice`.
 
 ---
 
@@ -112,14 +112,15 @@ Archivo: `app/(public)/[tenant]/checkout/CheckoutContent.tsx`
 - "A coordinar": si delivery habilitado pero sin costo fijo → **checkbox obligatorio** "Aceptá el acuerdo de envío" (`deliveryAgreed`), muestra "A coordinar" en resumen, **no suma al total**.
 
 **Validaciones**:
-- Nombre: solo letras y espacios.
-- Teléfono: solo dígitos, espacios y `+`.
+- Nombre: letras, espacios y apóstrofes, 2 como mínimo (`lib/utils/customer-form.ts`).
+- Teléfono: con código de área obligatorio (`lib/utils/phone.ts`).
+- Con cuánto paga (efectivo, opcional): no puede ser menor al total. Se muestra el vuelto (`CashAmountField`).
 - Dirección (solo envío): requerido, debe contener letras y números.
 - Checkbox acuerdo (envío sin costo fijo): obligatorio.
 
-**Total mostrado**: `subtotal + costo fijo de envío` en envíos a domicilio. El envío "a coordinar" no se suma. Coincide con el total que guarda el backend.
+**Total mostrado**: `subtotal + costo fijo de envío` en envíos a domicilio. El envío "a coordinar" no se suma. Coincide con el total que guarda el backend. En el seguimiento, el panel y el recibo el desglose sale de `lib/utils/order-totals.ts`.
 
-**Horario de entrega o retiro**: el cliente puede elegir uno dentro del turno objetivo (`buildTimeOptions` en `lib/utils/schedule.ts`), que respeta el tiempo mínimo configurado.
+**Horario de entrega o retiro**: el cliente puede elegir uno dentro del turno objetivo (`buildTimeOptions` en `lib/utils/schedule.ts`), desde ahora más la demora y hasta el cierre. "Lo antes posible" aparece solo con el local abierto y dentro del turno; fuera del turno hay que elegir un horario. Si no queda turno, el botón se deshabilita.
 
 **Cierre con el checkout abierto**: el backend rechaza el pedido, se muestra su mensaje y `router.refresh()` actualiza los datos del local. No se pierden el carrito ni el formulario.
 
@@ -130,6 +131,8 @@ Archivo: `app/(public)/[tenant]/checkout/CheckoutContent.tsx`
 Archivo: `app/(public)/[tenant]/pedido/[uuid]/PedidoContent.tsx`
 
 - **EventSource** a `/{slug}/orders/{uuid}/status-stream` (SSE).
+- `hooks/useOrderTracking.ts` maneja la conexión: si se corta, se reconecta sola con esperas cada vez más largas y avisa en pantalla.
+- **Hora estimada**: "Llega aprox." en envíos y "Listo aprox." en retiros, desde que el local confirma.
 - **Cierre automático** en estados terminales: `ENTREGADO`, `CANCELADO`, `NO_RETIRADO`.
 - **Stepper** 4 pasos: `PENDIENTE → EN_PREPARACION → LISTO → ENTREGADO` (iconos + barra de progreso).
 - **Pantalla aparte** para `CANCELADO` / `NO_RETIRADO` (icono rojo, motivo de cancelación si existe).
@@ -142,11 +145,14 @@ Archivo: `app/(public)/[tenant]/pedido/[uuid]/PedidoContent.tsx`
 
 Archivos: `app/(admin)/admin/(protected)/pedidos/page.tsx` + `components/admin/PedidosPageClient.tsx`
 
-- **Polling** cada 20 s (`POLL_INTERVAL_MS = 20000`), solo si `document.visibilityState === 'visible'`.
+- **Actualización**: la lista se refresca sola con la pestaña visible, y en el momento cuando entra un pedido (evento `pedidos:nuevos`).
+- **Aviso de pedido nuevo** (`NewOrderAlert` y `hooks/useNewOrderAlert.ts`): está en el layout del panel, así que funciona en todas las pantallas. Consulta los pendientes cada 15 s con un Web Worker, que sigue andando con la pestaña tapada. Suena y muestra una notificación; el sonido se repite hasta que alguien toca la página. Los pedidos ya avisados se guardan en `alerted_orders_<slug>`. No avisa por los que carga el propio local. Hace falta el panel abierto y el dispositivo encendido; en Android Chrome suena, pero no muestra la notificación.
+- **Cobro**: `OrderPayment` marca el pedido como cobrado o lo deshace, y muestra con cuánto paga y el vuelto.
+- **Demora**: `OrderEstimate` ajusta la demora al confirmar y la hora estimada después (−10, +10, +20).
 - **Filtros**: búsqueda por texto, rango de fechas (`dateFrom`/`dateTo`), estado (select). "Hoy" pide la jornada en curso (`jornada=actual`), no el día calendario.
 - **Paginación**: 30 pedidos por página (`ORDERS_PAGE_SIZE`), con `components/admin/Pagination.tsx`, que también usa el menú. Los controles aparecen solo si hay más de una página. El polling conserva la página; cambiar un filtro vuelve a la primera.
 - **Contadores por estado**: `getOrderCounts` devuelve `Record<OrderStatus, number>` mostrados en chips.
-- **Pedido manual**: el botón "Crear pedido" abre `CreateOrderModal`, que usa el mismo endpoint que el checkout.
+- **Pedido manual**: el botón "Crear pedido" abre `CreateOrderModal`, que usa `POST /:tenant/orders/admin`: no tiene el límite de pedidos por minuto del checkout.
 - **Impresión**: `OrderPrintDialog` imprime la comanda de cocina y el recibo del cliente.
 - **Número de pedido**: se muestra con `lib/utils/order-code.ts`.
 - **Acciones por estado** (máquina de estados del backend):
@@ -159,7 +165,7 @@ Archivos: `app/(admin)/admin/(protected)/pedidos/page.tsx` + `components/admin/P
 
 ## 9. Configuración del negocio
 
-Archivo: `app/(admin)/admin/(protected)/configuracion/config-manager.tsx`
+Archivos en `app/(admin)/admin/(protected)/configuracion/`: `config-manager.tsx` tiene los datos y el guardado, y `sections/` una pieza por sección.
 
 **Secciones (sidebar fijo + scroll)**:
 
@@ -168,14 +174,14 @@ Archivo: `app/(admin)/admin/(protected)/configuracion/config-manager.tsx`
 | Información General | `general` | name, whatsapp, description, address |
 | Apariencia | `apariencia` | logo, banner, primaryColor, secondaryColor |
 | Datos Bancarios | `bancarios` | bank, cbu, alias, accountHolder |
-| Delivery | `delivery` | deliveryCostEnabled, deliveryCost, minimumDeliveryTime |
+| Entrega y demora | `delivery` | deliveryCostEnabled, deliveryCost, pickupDelayMinutes, deliveryDelayMinutes |
 | Horarios de Atención | `horarios` | CRUD franjas por día (ScheduleSection) |
 | Excepciones | `excepciones` | Fechas puntuales abierto/cerrado (ExceptionsSection) |
-| Link del Menú | `menu-link` | URL pública copiable (MenuLinkSection) |
+| Link del Menú | `menu-link` | URL pública copiable (MenuLinkSection) y QR con vista previa y descarga en PDF o imagen (`menu-qr.tsx`) |
 
 **Edición por sección**: botón "Editar" → formulario inline → "Guardar cambios" / "Cancelar" (revierte solo esa sección).
 
-**Subida/borrado logo y banner**: `updateTenantWithFiles` (multipart) + `deleteTenantLogo/Banner`. Previews `blob:` locales antes de guardar.
+**Subida/borrado logo y banner**: `updateTenant` (multipart) + `deleteTenantLogo/Banner`. Previews `blob:` locales antes de guardar.
 
 **Validación bancaria todo-o-nada**: si se completa **alguno** de los 4 campos (banco, CBU, alias, titular) → **obligatorios los 4**. Muestra error inline y bloquea guardado.
 
@@ -183,10 +189,13 @@ Archivo: `app/(admin)/admin/(protected)/configuracion/config-manager.tsx`
 
 ## 10. Convenciones
 
-- **Zona horaria de la app**: `APP_TIMEZONE = 'America/Argentina/Buenos_Aires'` (`lib/utils/schedule.ts:26`). Todo lo que dependa del "día de hoy" se resuelve con `Intl` + `timeZone`, nunca con `new Date()` directo ni getters locales, que usarían la zona del runtime (UTC en producción) y devuelven el día equivocado cerca de medianoche.
-- **Día ISO → 1..7 (Lun=1)**: `getIsoDayOfWeek()`, reexpuesto como `getTodayDayOfWeek()`. Los componentes públicos resuelven el horario mostrado con `getTargetShift()` y, si no hay turno objetivo, con `getEffectiveDaySchedule()`; el formato sale de `formatSlot()`.
-- **Fecha y hora locales del negocio**: `getZonedDateKey()` (`lib/utils/schedule.ts:35`) resuelve la fecha civil en `APP_TIMEZONE`; la usan `today()` (`lib/dates.ts:3`) y los formateadores de `components/admin/OrderCard.tsx` (`formatClock`, `formatDateTime`), que también declaran `timeZone: APP_TIMEZONE`.
-- **Formato precios**: `es-AR` → `price.toLocaleString('es-AR')` con prefijo `$` (`formatPrice` en Checkout y PedidoContent).
+- **Zona horaria de la app**: `APP_TIMEZONE = 'America/Argentina/Buenos_Aires'` (`lib/utils/schedule.ts`). Todo lo que dependa del "día de hoy" se resuelve con `Intl` + `timeZone`, nunca con `new Date()` directo ni getters locales, que usarían la zona del runtime (UTC en producción) y devuelven el día equivocado cerca de medianoche.
+- **Día ISO → 1..7 (Lun=1)**: `getIsoDayOfWeek()`. Los componentes públicos resuelven el horario mostrado con `getTargetShift()` y, si no hay turno objetivo, con `getEffectiveDaySchedule()`; el formato sale de `formatSlot()`.
+- **Fecha y hora locales del negocio**: `getZonedDateKey()` (`lib/utils/schedule.ts`) resuelve la fecha civil en `APP_TIMEZONE`; la usan `today()` (`lib/dates.ts`) y los formateadores de `lib/utils/format.ts`.
+- **Formato precios**: `formatPrice` de `lib/utils/format.ts`.
+- **Nombres de estados, pagos y entregas**: `lib/order-labels.ts`.
+- **Interruptores**: `components/ui/Switch.tsx`.
+- **Orden del menú**: las flechas (`MoveButtons`) aparecen con la lista completa a la vista. En productos hay que elegir una categoría.
 - **Imágenes remotas**: solo `res.cloudinary.com` (configurado en `next.config.ts` `images.remotePatterns`).
 - **Íconos**: **Material Symbols** (fuente Google Fonts, clase `material-symbols-outlined`).
 - **Estilos**: Tailwind 4 (CSS-first), variables CSS para tema, utilidades `bg-[var(--color-primary)]`, etc.

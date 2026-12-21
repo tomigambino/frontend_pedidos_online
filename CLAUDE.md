@@ -35,7 +35,7 @@ Variables en `frontend_pedidos/.env.local`: `NEXT_PUBLIC_API_URL` (backend) y `N
 
 ### Rutas
 - Público: `app/(public)/[tenant]/...`. Panel: `app/(admin)/admin/(protected)/...`, sin slug en la URL.
-- Registro de un negocio: `/register`. `/registro` es un resto sin contenido.
+- Registro de un negocio: `/register`.
 - En Next 16, `params`, `searchParams` y `cookies()` son promesas: siempre con `await`.
 
 ### Datos
@@ -48,7 +48,7 @@ Variables en `frontend_pedidos/.env.local`: `NEXT_PUBLIC_API_URL` (backend) y `N
 ### Pedidos y horarios
 - **Se trabaja por jornada, no por día calendario.** Abrir el 22/10 a las 22:00 y cerrar el 23/10 a la 01:00 es una sola jornada.
 - Fechas y horas: usar `lib/utils/schedule.ts` y `lib/dates.ts`, que trabajan en hora argentina. No usar `new Date()` con getters locales para saber qué día es.
-- Número de pedido: mostrarlo con `lib/utils/order-code.ts`, que también cubre los pedidos viejos sin número.
+- Número de pedido: mostrarlo con `lib/utils/order-code.ts`.
 - El total ya viene del backend con el envío incluido. No volver a sumarlo.
 
 ### Interfaz
