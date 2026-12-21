@@ -7,6 +7,7 @@ import { CreateOrderModal } from '@/components/admin/CreateOrderModal';
 import { Pagination } from '@/components/admin/Pagination';
 import { OrderPrintDialog } from '@/components/admin/OrderPrintDialog';
 import { Toast, useToast } from '@/components/admin/Toast';
+import { NEW_ORDERS_EVENT } from '@/hooks/useNewOrderAlert';
 import { usePedidosFilters } from '@/hooks/usePedidosFilters';
 import {
   getOrderCounts,
@@ -108,10 +109,12 @@ export function PedidosPageClient({
       }
     }
     document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener(NEW_ORDERS_EVENT, fetchData);
 
     return () => {
       clearInterval(interval);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener(NEW_ORDERS_EVENT, fetchData);
     };
   }, [fetchData]);
 
