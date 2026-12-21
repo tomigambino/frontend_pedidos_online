@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
+import { AccountMenu } from '@/components/admin/AccountMenu';
 import { useAdminSession } from '@/components/admin/AdminSessionProvider';
 
 const links = [
@@ -32,6 +33,7 @@ export function AdminNav() {
               {tenantName}
             </span>
           </Link>
+          <div className="flex items-center gap-4">
           <nav className="hidden md:flex items-center gap-4">
             {links.map((link) => {
               const active = pathname.startsWith(link.href);
@@ -47,16 +49,10 @@ export function AdminNav() {
                 </Link>
               );
             })}
-            <div className="h-8 w-px bg-black/10"></div>
-            <button
-              type="button"
-              className="flex items-center gap-2 text-sm font-semibold tracking-wider text-foreground"
-              aria-label="Administrador"
-            >
-              <span className="material-symbols-outlined text-2xl text-muted">account_circle</span>
-              <span className="hidden lg:inline">{email}</span>
-            </button>
           </nav>
+            <div className="hidden md:block h-8 w-px bg-black/10"></div>
+            <AccountMenu email={email} />
+          </div>
         </div>
       </header>
 

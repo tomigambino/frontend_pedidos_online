@@ -38,3 +38,13 @@ export function getMe(cookie?: string) {
     cache: 'no-store',
   });
 }
+
+
+export function logout() {
+  return apiClient<void>('/auth/logout', { method: 'POST' });
+}
+
+/** Cierra la sesión en todos los dispositivos donde esté abierta. */
+export function logoutAll() {
+  return apiClient<void>('/auth/logout-all', { method: 'POST' });
+}
