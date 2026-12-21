@@ -11,20 +11,12 @@ export interface ProductResponseDto {
   categoryId: string;
 }
 
-export interface CreateProductDto {
+export interface ProductFormValues {
   name: string;
-  description?: string;
+  description: string;
   price: number;
-  imageUrl?: string | null;
   categoryId: string;
-}
-
-export interface UpdateProductDto {
-  name?: string;
-  description?: string;
-  price?: number;
-  imageUrl?: string | null;
-  categoryId?: string;
+  image: File | null;
 }
 
 export function getProducts(slug: string, page = 1, limit = 100) {
@@ -39,17 +31,27 @@ export function getProductsAdmin(slug: string, page = 1, limit = 100) {
   );
 }
 
-export function createProduct(slug: string, dto: CreateProductDto) {
+function toFormData({ name, description, price, categoryId, image }: ProductFormValues) {
+  const fd = new FormData();
+  fd.append('name', name);
+  fd.append('categoryId', categoryId);
+  fd.append('price', String(price));
+  if (description) fd.append('description', description);
+  if (image) fd.append('image', image);
+  return fd;
+}
+
+export function createProduct(slug: string, values: ProductFormValues) {
   return apiClient<ProductResponseDto>(`/${slug}/products`, {
     method: 'POST',
-    body: JSON.stringify(dto),
+    body: toFormData(values),
   });
 }
 
-export function updateProduct(slug: string, id: string, dto: UpdateProductDto) {
+export function updateProduct(slug: string, id: string, values: ProductFormValues) {
   return apiClient<ProductResponseDto>(`/${slug}/products/${id}`, {
     method: 'PATCH',
-    body: JSON.stringify(dto),
+    body: toFormData(values),
   });
 }
 

@@ -2,9 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
-import { apiClient } from '@/lib/api/client';
 import type { ProductResponseDto } from '@/lib/api/products';
-import { deleteProductImage } from '@/lib/api/products';
+import { createProduct, deleteProductImage, updateProduct } from '@/lib/api/products';
 import type { CategoryResponseDto } from '@/lib/api/categories';
 
 interface ProductFormModalProps {
@@ -98,23 +97,17 @@ export function ProductFormModal({
       if (markedForDeletion && !imageFile && isEdit && product) {
         await deleteProductImage(slug, product.id);
       }
-      const fd = new FormData();
-      fd.append('name', name.trim());
-      fd.append('categoryId', categoryId);
-      fd.append('price', String(priceValue));
-      if (description.trim()) fd.append('description', description.trim());
-      if (imageFile) fd.append('image', imageFile);
-
-      if (isEdit && product) {
-        await apiClient<ProductResponseDto>(`/${slug}/products/${product.id}`, {
-          method: 'PATCH',
-          body: fd,
-        });
+      const values = {
+        name: name.trim(),
+        description: description.trim(),
+        price: priceValue,
+        categoryId,
+        image: imageFile,
+      };
+      if (product) {
+        await updateProduct(slug, product.id, values);
       } else {
-        await apiClient<ProductResponseDto>(`/${slug}/products`, {
-          method: 'POST',
-          body: fd,
-        });
+        await createProduct(slug, values);
       }
       onSaved();
       onClose();
