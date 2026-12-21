@@ -43,6 +43,7 @@ export function OrderCard({
   const [saving, setSaving] = useState(false);
   const [minutes, setMinutes] = useState(() => getDelay(tenant, order.deliveryType));
   const [sendingWa, setSendingWa] = useState(false);
+  const address = order.delivery?.address ?? order.customer.address;
   const totalLines = getTotalLines(order);
   const isTerminal = TERMINAL_STATES.includes(order.status);
   const isScheduled = order.desiredDeliveryTime !== null;
@@ -146,7 +147,22 @@ export function OrderCard({
       </div>
 
       <div className="flex-1">
-        <h3 className="text-lg font-semibold text-foreground mb-3">{order.customer.name}</h3>
+        <h3 className="text-lg font-semibold text-foreground mb-2">{order.customer.name}</h3>
+        <div className="mb-4 space-y-1 text-sm text-muted">
+          <a
+            href={`tel:${order.customer.phone.replace(/[^\d+]/g, '')}`}
+            className="w-fit flex items-center gap-1.5 hover:text-primary transition-colors"
+          >
+            <span className="material-symbols-outlined text-lg">call</span>
+            {order.customer.phone}
+          </a>
+          {address && (
+            <p className="flex items-start gap-1.5">
+              <span className="material-symbols-outlined text-lg">location_on</span>
+              <span className="min-w-0 break-words">{address}</span>
+            </p>
+          )}
+        </div>
         <ul className="space-y-2 text-sm text-muted">
           {order.items.map((item) => (
             <li key={item.id} className="flex items-center gap-2">
