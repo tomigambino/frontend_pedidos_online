@@ -1,0 +1,54 @@
+import type { OrderResponseDto } from '@/lib/api/orders';
+import { PAYMENT_LABELS } from '@/lib/order-labels';
+import { formatDateTime, formatPrice } from '@/lib/utils/format';
+
+/** Cómo paga el cliente, el vuelto y si ya está cobrado. */
+export function OrderPayment({
+  order,
+  disabled,
+  onChange,
+}: {
+  order: OrderResponseDto;
+  disabled: boolean;
+  onChange: (paid: boolean) => void;
+}) {
+  const isPaid = order.paidAt !== null;
+  const canCharge = order.status !== 'CANCELADO' && order.status !== 'NO_RETIRADO';
+
+  return (
+    <div className="flex items-center justify-between gap-3 text-sm">
+      <div className="min-w-0">
+        <p className="flex items-center gap-1.5 font-semibold text-foreground">
+          <span className="material-symbols-outlined text-lg text-muted">payments</span>
+          {PAYMENT_LABELS[order.paymentMethod]}
+        </p>
+        {isPaid ? (
+          <p className="text-status-open font-medium">Cobrado {formatDateTime(order.paidAt!)}</p>
+        ) : (
+          order.cashAmount !== null && (
+            <p className="text-muted">
+              Paga con {formatPrice(order.cashAmount)} · Vuelto{' '}
+              <span className="font-bold text-foreground">
+                {formatPrice(order.cashAmount - order.total)}
+              </span>
+            </p>
+          )
+        )}
+      </div>
+      {(isPaid || canCharge) && (
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => onChange(!isPaid)}
+          className={`shrink-0 h-10 px-3 rounded-lg text-sm font-semibold transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed ${
+            isPaid
+              ? 'text-muted hover:text-foreground'
+              : 'border border-status-open text-status-open hover:bg-status-open/10'
+          }`}
+        >
+          {isPaid ? 'Deshacer' : 'Marcar cobrado'}
+        </button>
+      )}
+    </div>
+  );
+}

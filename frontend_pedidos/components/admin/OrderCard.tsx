@@ -1,8 +1,11 @@
 'use client';
 
 import { useState } from 'react';
+import type { TenantConfigResponseDto } from '@/lib/api/tenants';
 import {
+  addEstimatedMinutes,
   getWhatsappLink,
+  updateOrderPayment,
   updateOrderStatus,
   type OrderResponseDto,
   type OrderStatus,
@@ -10,72 +13,39 @@ import {
 import { ACTIONS, VARIANT_CLASSES } from '@/lib/order-actions';
 import {
   DELIVERY_LABELS,
-  PAYMENT_LABELS,
   STATUS_BADGE_CLASSES,
   STATUS_LABELS,
   TERMINAL_STATES,
 } from '@/lib/order-labels';
-import { formatClock, formatPrice } from '@/lib/utils/format';
+import { formatDelay, getDelay } from '@/lib/utils/delay';
+import { formatClock, formatDateTime, formatPrice } from '@/lib/utils/format';
 import { getTotalLines } from '@/lib/utils/order-totals';
 import { formatOrderCode } from '@/lib/utils/order-code';
-import { APP_TIMEZONE } from '@/lib/utils/schedule';
 import { Toast, useToast } from '@/components/admin/Toast';
+import { OrderEstimate } from '@/components/admin/OrderEstimate';
+import { OrderPayment } from '@/components/admin/OrderPayment';
 import { WhatsappIcon } from '@/components/ui/WhatsappIcon';
-
-const MONTHS_SHORT = [
-  'Ene',
-  'Feb',
-  'Mar',
-  'Abr',
-  'May',
-  'Jun',
-  'Jul',
-  'Ago',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dic',
-];
-
-const zonedPartsFormatter = new Intl.DateTimeFormat('en-US', {
-  timeZone: APP_TIMEZONE,
-  day: 'numeric',
-  month: 'numeric',
-});
-
-function zonedPart(
-  formatter: Intl.DateTimeFormat,
-  type: 'day' | 'month',
-  iso: string,
-) {
-  return (
-    formatter
-      .formatToParts(new Date(iso))
-      .find((p) => p.type === type)?.value ?? ''
-  );
-}
-
-function formatDateTime(iso: string) {
-  const day = zonedPart(zonedPartsFormatter, 'day', iso);
-  const monthIndex = Number(zonedPart(zonedPartsFormatter, 'month', iso)) - 1;
-  return `${day} ${MONTHS_SHORT[monthIndex]}, ${formatClock(iso)}`;
-}
 
 export function OrderCard({
   order,
+  tenant,
   tenantSlug,
   onUpdated,
   onPrint,
 }: {
   order: OrderResponseDto;
+  tenant: TenantConfigResponseDto;
   tenantSlug: string;
   onUpdated: (updated: OrderResponseDto) => void;
   onPrint: (order: OrderResponseDto) => void;
 }) {
   const [loadingNext, setLoadingNext] = useState<OrderStatus | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [minutes, setMinutes] = useState(() => getDelay(tenant, order.deliveryType));
   const [sendingWa, setSendingWa] = useState(false);
   const totalLines = getTotalLines(order);
   const isTerminal = TERMINAL_STATES.includes(order.status);
+  const isScheduled = order.desiredDeliveryTime !== null;
   const { toast, show } = useToast();
 
   async function handleWhatsapp() {
@@ -94,11 +64,10 @@ export function OrderCard({
     }
   }
 
-  async function handleAction(next: OrderStatus) {
-    setLoadingNext(next);
+  async function save(request: Promise<OrderResponseDto>) {
+    setSaving(true);
     try {
-      const updated = await updateOrderStatus(tenantSlug, order.id, { status: next });
-      onUpdated(updated);
+      onUpdated(await request);
     } catch (e) {
       const message =
         e instanceof Error && e.message && e.message !== 'Error desconocido'
@@ -106,8 +75,20 @@ export function OrderCard({
           : 'No se pudo actualizar el pedido';
       show(message, 'error');
     } finally {
-      setLoadingNext(null);
+      setSaving(false);
     }
+  }
+
+  async function handleAction(next: OrderStatus) {
+    setLoadingNext(next);
+    const confirmsEstimate = next === 'EN_PREPARACION' && !isScheduled && minutes > 0;
+    await save(
+      updateOrderStatus(tenantSlug, order.id, {
+        status: next,
+        ...(confirmsEstimate && { estimatedMinutes: minutes }),
+      }),
+    );
+    setLoadingNext(null);
   }
 
   return (
@@ -161,10 +142,6 @@ export function OrderCard({
           <p className="text-[11px] font-bold text-muted uppercase whitespace-nowrap">
             {DELIVERY_LABELS[order.deliveryType]}
           </p>
-          <p className="text-[11px] font-bold text-muted/80 flex items-center justify-end gap-1 mt-0.5 whitespace-nowrap">
-            <span className="material-symbols-outlined text-sm">payments</span>
-            {PAYMENT_LABELS[order.paymentMethod]}
-          </p>
         </div>
       </div>
 
@@ -201,13 +178,38 @@ export function OrderCard({
         </dl>
       )}
 
+      <OrderPayment
+        order={order}
+        disabled={saving}
+        onChange={(paid) => save(updateOrderPayment(tenantSlug, order.id, paid))}
+      />
+
+      {order.status === 'PENDIENTE' && !isScheduled && (
+        <OrderEstimate
+          label="Demora al confirmar"
+          value={minutes > 0 ? formatDelay(minutes) : 'Sin estimar'}
+          canSubtract={minutes > 10}
+          disabled={saving}
+          onAdd={(step) => setMinutes((prev) => Math.min(600, prev + step))}
+        />
+      )}
+      {order.status === 'EN_PREPARACION' && !isScheduled && (
+        <OrderEstimate
+          label="Listo aprox."
+          value={order.estimatedReadyAt ? formatClock(order.estimatedReadyAt) : 'Sin estimar'}
+          canSubtract={order.estimatedReadyAt !== null}
+          disabled={saving}
+          onAdd={(step) => save(addEstimatedMinutes(tenantSlug, order.id, step))}
+        />
+      )}
+
       {!isTerminal && (
         <div className="flex items-center gap-3">
           {ACTIONS[order.status].map((action) => (
             <button
               key={action.next}
               type="button"
-              disabled={loadingNext !== null}
+              disabled={saving}
               onClick={() => handleAction(action.next)}
               className={`${VARIANT_CLASSES[action.variant]} ${
                 action.variant === 'danger'

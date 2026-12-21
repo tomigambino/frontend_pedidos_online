@@ -173,6 +173,7 @@ export function PedidosPageClient({
       <PedidosFiltersBar filtersHook={filtersHook} counts={counts} />
       <PedidosGrid
         initialOrders={ordersPage.data}
+        tenant={tenant}
         tenantSlug={tenantSlug}
         onOrderUpdated={fetchData}
         onPrint={setPrintOrder}

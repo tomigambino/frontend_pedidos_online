@@ -2,15 +2,18 @@
 
 import { useState } from 'react';
 import type { OrderResponseDto } from '@/lib/api/orders';
+import type { TenantConfigResponseDto } from '@/lib/api/tenants';
 import { OrderCard } from './OrderCard';
 
 export function PedidosGrid({
   initialOrders,
+  tenant,
   tenantSlug,
   onOrderUpdated,
   onPrint,
 }: {
   initialOrders: OrderResponseDto[];
+  tenant: TenantConfigResponseDto;
   tenantSlug: string;
   onOrderUpdated: () => void;
   onPrint: (order: OrderResponseDto) => void;
@@ -42,6 +45,7 @@ export function PedidosGrid({
         <OrderCard
           key={order.id}
           order={order}
+          tenant={tenant}
           tenantSlug={tenantSlug}
           onUpdated={handleUpdated}
           onPrint={onPrint}

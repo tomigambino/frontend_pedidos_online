@@ -2,22 +2,8 @@
 
 import { useState } from 'react';
 import type { OrderStatus } from '@/lib/api/orders';
+import { MONTHS_SHORT } from '@/lib/utils/format';
 import { usePedidosFilters } from '@/hooks/usePedidosFilters';
-
-const MONTHS_SHORT = [
-  'Ene',
-  'Feb',
-  'Mar',
-  'Abr',
-  'May',
-  'Jun',
-  'Jul',
-  'Ago',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dic',
-];
 
 const TABS: { label: string; status?: OrderStatus; hoverClass: string }[] = [
   { label: 'General', hoverClass: 'hover:bg-rose-50' },
