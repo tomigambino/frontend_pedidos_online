@@ -95,7 +95,7 @@ export function OrderCard({
   return (
     <>
       <article
-      className={`rounded-xl p-6 flex flex-col gap-6 transition-all duration-300 ${
+      className={`rounded-xl p-4 sm:p-6 flex flex-col gap-6 transition-all duration-300 ${
         isTerminal
           ? 'bg-slate-50/50 opacity-75 border border-dashed border-gray-100'
           : 'bg-white border border-gray-100 shadow-sm group hover:shadow-lg hover:translate-y-[-4px]'
@@ -220,7 +220,7 @@ export function OrderCard({
       )}
 
       {!isTerminal && (
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
           {ACTIONS[order.status].map((action) => (
             <button
               key={action.next}
@@ -231,7 +231,7 @@ export function OrderCard({
                 action.variant === 'danger'
                   ? 'flex-shrink-0 px-3 gap-1.5 text-sm'
                   : 'flex-1'
-              } flex items-center justify-center gap-2 py-3 rounded-lg font-semibold tracking-wider transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed`}
+              } flex items-center justify-center gap-2 py-3 rounded-lg font-semibold sm:tracking-wider whitespace-nowrap transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed`}
             >
               {loadingNext === action.next ? (
                 <span className="material-symbols-outlined text-lg animate-spin">
