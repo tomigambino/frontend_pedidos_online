@@ -84,10 +84,6 @@ export function getIsoDayOfWeek(date: Date = new Date()): number {
   return ((new Date(Date.UTC(year, month - 1, day)).getUTCDay() + 6) % 7) + 1;
 }
 
-export function getTodayDayOfWeek(): number {
-  return getIsoDayOfWeek();
-}
-
 function getIsoDayOfWeekFromKey(dateKey: string): number {
   const [year, month, day] = dateKey.split('-').map(Number);
   return ((new Date(Date.UTC(year, month - 1, day)).getUTCDay() + 6) % 7) + 1;

@@ -9,6 +9,7 @@ import {
   type CreateScheduleDto,
   type RegularScheduleDto,
 } from '@/lib/api/tenants';
+import { Switch } from '@/components/ui/Switch';
 import { ConfirmModal } from '@/components/admin/ConfirmModal';
 import { Toast, useToast } from '@/components/admin/Toast';
 
@@ -134,17 +135,7 @@ export function ScheduleSection({ slug, isOpen, onToggleOpen }: ScheduleSectionP
             <span className={`text-xs font-bold ${isOpen ? 'text-status-open' : 'text-status-closed'}`}>
               {isOpen ? 'ABIERTO' : 'CERRADO'}
             </span>
-            <label className="relative inline-flex items-center cursor-pointer">
-              <input
-                type="checkbox"
-                className="sr-only peer"
-                checked={isOpen}
-                onChange={(e) => onToggleOpen(e.target.checked)}
-              />
-              <div
-                className={`w-11 h-6 bg-gray-200 rounded-full peer peer-checked:bg-status-open after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border after:border-gray-300 after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full peer-checked:after:border-white`}
-              />
-            </label>
+            <Switch checked={isOpen} onChange={onToggleOpen} label="Local abierto" tone="open" />
           </div>
         </div>
       </div>

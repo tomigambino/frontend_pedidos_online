@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useAdminSession } from '@/components/admin/AdminSessionProvider';
+import { Switch } from '@/components/ui/Switch';
 import {
   activateProduct,
   deleteProduct,
@@ -503,15 +504,7 @@ function ProductsSection({
                   <span className="text-xs font-semibold text-muted">
                     {p.isActive ? 'Disponible' : 'Oculto'}
                   </span>
-                  <label className="relative inline-flex items-center cursor-pointer">
-                    <input
-                      type="checkbox"
-                      className="sr-only peer"
-                      checked={p.isActive}
-                      onChange={() => onToggle(p.id, p.isActive)}
-                    />
-                    <div className="w-11 h-6 bg-gray-200 rounded-full peer peer-checked:bg-primary after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border after:border-gray-300 after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full peer-checked:after:border-white" />
-                  </label>
+                  <Switch checked={p.isActive} onChange={() => onToggle(p.id, p.isActive)} label={`Mostrar ${p.name}`} />
                 </div>
                 <div className="flex gap-1">
                   {moveControls && (
@@ -598,15 +591,7 @@ function CategoriesSection({
                 <span className="text-xs font-semibold text-muted">
                   {c.isActive ? 'Visible' : 'Oculto'}
                 </span>
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input
-                    type="checkbox"
-                    className="sr-only peer"
-                    checked={c.isActive}
-                    onChange={() => onToggle(c.id, c.isActive)}
-                  />
-                  <div className="w-11 h-6 bg-gray-200 rounded-full peer peer-checked:bg-primary after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border after:border-gray-300 after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full peer-checked:after:border-white" />
-                </label>
+                <Switch checked={c.isActive} onChange={() => onToggle(c.id, c.isActive)} label={`Mostrar ${c.name}`} />
               </div>
               <div className="flex gap-1">
                 {moveControls && (
@@ -666,15 +651,7 @@ function CategoriesSection({
                 </td>
                 <td className="px-5 py-4">
                   <div className="flex items-center justify-end gap-1">
-                    <label className="relative inline-flex items-center cursor-pointer">
-                      <input
-                        type="checkbox"
-                        className="sr-only peer"
-                        checked={c.isActive}
-                        onChange={() => onToggle(c.id, c.isActive)}
-                      />
-                      <div className="w-11 h-6 bg-gray-200 rounded-full peer peer-checked:bg-primary after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border after:border-gray-300 after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full peer-checked:after:border-white" />
-                    </label>
+                    <Switch checked={c.isActive} onChange={() => onToggle(c.id, c.isActive)} label={`Mostrar ${c.name}`} />
                     {moveControls && (
                       <MoveButtons
                         id={c.id}

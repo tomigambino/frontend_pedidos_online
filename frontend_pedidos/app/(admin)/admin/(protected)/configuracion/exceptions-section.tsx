@@ -8,6 +8,7 @@ import {
   type CreateExceptionDto,
   type ExceptionDto,
 } from '@/lib/api/tenants';
+import { Switch } from '@/components/ui/Switch';
 import { ConfirmModal } from '@/components/admin/ConfirmModal';
 import { Toast, useToast } from '@/components/admin/Toast';
 
@@ -211,15 +212,7 @@ function ExceptionForm({
             <p className="text-sm font-semibold text-foreground">¿El local abre?</p>
             <p className="text-xs text-muted">Si no, se considerará cerrado ese día</p>
           </div>
-          <label className="relative inline-flex items-center cursor-pointer">
-            <input
-              type="checkbox"
-              className="sr-only peer"
-              checked={isOpen}
-              onChange={(e) => setIsOpen(e.target.checked)}
-            />
-            <div className="w-11 h-6 bg-gray-200 rounded-full peer peer-checked:bg-status-open after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border after:border-gray-300 after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full peer-checked:after:border-white" />
-          </label>
+          <Switch checked={isOpen} onChange={setIsOpen} label="El local abre" tone="open" />
         </div>
 
         {isOpen ? (

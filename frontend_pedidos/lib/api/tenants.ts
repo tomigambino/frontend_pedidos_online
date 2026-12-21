@@ -71,22 +71,10 @@ export interface UpdateTenantDto {
 
 const EXCLUDED_KEYS = new Set(['logo', 'banner']);
 
-export function updateTenant(slug: string, dto: Partial<UpdateTenantDto>) {
-  const fd = new FormData();
-  for (const [key, value] of Object.entries(dto)) {
-    if (value === undefined || value === null || EXCLUDED_KEYS.has(key)) continue;
-    fd.append(key, String(value));
-  }
-  return apiClient<TenantConfigResponseDto>(`/${slug}/admin/tenants`, {
-    method: 'PATCH',
-    body: fd,
-  });
-}
-
-export function updateTenantWithFiles(
+export function updateTenant(
   slug: string,
   dto: Partial<UpdateTenantDto>,
-  files: { logo: File | null; banner: File | null },
+  files: { logo?: File | null; banner?: File | null } = {},
 ) {
   const fd = new FormData();
   for (const [key, value] of Object.entries(dto)) {
@@ -99,10 +87,6 @@ export function updateTenantWithFiles(
     method: 'PATCH',
     body: fd,
   });
-}
-
-export function getTenantConfig(slug: string) {
-  return apiClient<TenantConfigResponseDto>(`/${slug}/availability`);
 }
 
 export interface CreateScheduleDto {
