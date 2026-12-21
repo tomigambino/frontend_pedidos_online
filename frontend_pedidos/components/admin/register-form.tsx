@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { register } from '@/lib/api/auth';
@@ -227,12 +228,12 @@ export default function RegisterForm() {
           <div className="flex flex-col items-center gap-4">
             <p className="text-base text-muted">
               ¿Ya tienes una cuenta de administrador?{' '}
-              <a
+              <Link
                 href="/admin/login"
                 className="text-primary font-semibold hover:underline"
               >
                 Iniciar sesión
-              </a>
+              </Link>
             </p>
           </div>
         </div>

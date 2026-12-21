@@ -34,25 +34,27 @@ export function CategoryNav({ categories }: { categories: Category[] }) {
       return current ?? (categories[0] ? `section-${categories[0].id}` : null);
     };
 
-    const hash = window.location.hash.replace('#', '');
-    if (hash && categories.some((c) => `section-${c.id}` === hash)) {
-      setActiveId(hash);
-    } else {
-      setActiveId(getActiveSection());
-    }
+    const getInitialSection = () => {
+      const hash = window.location.hash.replace('#', '');
+      return categories.some((c) => `section-${c.id}` === hash) ? hash : getActiveSection();
+    };
 
-    const onScroll = () => {
+    const update = (getSection: () => string | null) => {
       if (rafId.current !== null) return;
       rafId.current = requestAnimationFrame(() => {
-        setActiveId(getActiveSection());
+        setActiveId(getSection());
         rafId.current = null;
       });
     };
+    const onScroll = () => update(getActiveSection);
+
+    update(getInitialSection);
 
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => {
       window.removeEventListener('scroll', onScroll);
       if (rafId.current !== null) cancelAnimationFrame(rafId.current);
+      rafId.current = null;
     };
   }, [categories]);
 
