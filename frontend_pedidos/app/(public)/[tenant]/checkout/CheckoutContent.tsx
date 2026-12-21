@@ -5,12 +5,14 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { ClosedNotice } from '@/components/public/ClosedNotice';
 import { PublicHeader } from '@/components/public/PublicHeader';
+import { CashAmountField } from '@/components/ui/CashAmountField';
 import { useCart } from '@/lib/context/CartContext';
 import { ApiError } from '@/lib/api/client';
 import { type TenantConfigResponseDto } from '@/lib/api/tenants';
 import { createOrder, type PaymentMethod, type DeliveryType, type CreateOrderDto } from '@/lib/api/orders';
 import { formatDelay, getDelay } from '@/lib/utils/delay';
 import { formatClock, formatPrice } from '@/lib/utils/format';
+import { getCashError } from '@/lib/utils/cash';
 import { validateCustomer } from '@/lib/utils/customer-form';
 import { writeActiveOrder } from '@/lib/utils/active-order';
 import {
@@ -35,10 +37,11 @@ export function CheckoutContent({
   const [deliveryNotes, setDeliveryNotes] = useState('');
   const [deliveryType, setDeliveryType] = useState<DeliveryType>('RETIRO_LOCAL');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('EFECTIVO');
+  const [cashAmount, setCashAmount] = useState<number | null>(null);
   const [deliveryAgreed, setDeliveryAgreed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<{name?: string; phone?: string; address?: string; deliveryAgreed?: string; time?: string}>({});
+  const [fieldErrors, setFieldErrors] = useState<{name?: string; phone?: string; address?: string; deliveryAgreed?: string; time?: string; cash?: string}>({});
   const [now, setNow] = useState<Date | null>(null);
   const [selectedTime, setSelectedTime] = useState('');
   const [showTimeWarning, setShowTimeWarning] = useState(false);
@@ -53,6 +56,7 @@ export function CheckoutContent({
   const errorRef = useRef<HTMLDivElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const phoneRef = useRef<HTMLInputElement>(null);
+  const cashRef = useRef<HTMLDivElement>(null);
   const timeRef = useRef<HTMLSelectElement>(null);
   const addressRef = useRef<HTMLInputElement>(null);
 
@@ -137,13 +141,14 @@ export function CheckoutContent({
     const newErrors: typeof fieldErrors = validateCustomer({ name, phone, address, deliveryType });
     if (deliveryType === 'ENVIO_DOMICILIO' && !hasFixedDelivery && !deliveryAgreed) newErrors.deliveryAgreed = 'Aceptá el acuerdo de envío para continuar';
 
+    if (paymentMethod === 'EFECTIVO' && getCashError(cashAmount, total)) newErrors.cash = 'Revisá con cuánto pagás';
     if (!canOrderNow && !selectedTime) newErrors.time = 'Elegí para qué horario querés el pedido';
 
     setFieldErrors(newErrors);
 
     const firstErrorKey = Object.keys(newErrors)[0];
     if (firstErrorKey) {
-      const refMap = { name: nameRef, phone: phoneRef, address: addressRef, time: timeRef };
+      const refMap = { name: nameRef, phone: phoneRef, address: addressRef, time: timeRef, cash: cashRef };
       refMap[firstErrorKey as keyof typeof refMap]?.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
@@ -169,6 +174,10 @@ export function CheckoutContent({
     if (deliveryType === 'ENVIO_DOMICILIO') {
       dto.address = address.trim();
       dto.customer.address = address.trim();
+    }
+
+    if (paymentMethod === 'EFECTIVO' && cashAmount !== null) {
+      dto.cashAmount = cashAmount;
     }
 
     if (selectedTime) {
@@ -441,6 +450,17 @@ export function CheckoutContent({
                   </button>
                 ))}
               </div>
+
+              {paymentMethod === 'EFECTIVO' && (
+                <div ref={cashRef}>
+                  <CashAmountField
+                    label="¿Con cuánto pagás?"
+                    value={cashAmount}
+                    total={total}
+                    onChange={setCashAmount}
+                  />
+                </div>
+              )}
 
               {paymentMethod === 'TRANSFERENCIA' && (tenant.cbu || tenant.alias) && (
                 <div className="space-y-3 pt-1">

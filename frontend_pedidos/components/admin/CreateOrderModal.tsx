@@ -2,21 +2,25 @@
 
 import { useMemo, useState } from 'react';
 import Image from 'next/image';
+import { CashAmountField } from '@/components/ui/CashAmountField';
 import {
-  createOrder,
+  createPanelOrder,
   type CreateOrderDto,
   type DeliveryType,
   type OrderResponseDto,
   type PaymentMethod,
 } from '@/lib/api/orders';
 import type { ProductResponseDto } from '@/lib/api/products';
+import type { TenantConfigResponseDto } from '@/lib/api/tenants';
 import type { CategoryResponseDto } from '@/lib/api/categories';
+import { getCashError } from '@/lib/utils/cash';
 import { validateCustomer } from '@/lib/utils/customer-form';
 import { formatPrice } from '@/lib/utils/format';
 import { isValidImageUrl } from '@/lib/utils/image';
 
 interface CreateOrderModalProps {
   slug: string;
+  tenant: TenantConfigResponseDto;
   products: ProductResponseDto[];
   categories: CategoryResponseDto[];
   loading?: boolean;
@@ -26,6 +30,7 @@ interface CreateOrderModalProps {
 
 export function CreateOrderModal({
   slug,
+  tenant,
   products,
   categories,
   loading = false,
@@ -42,6 +47,7 @@ export function CreateOrderModal({
   const [deliveryNotes, setDeliveryNotes] = useState('');
   const [deliveryType, setDeliveryType] = useState<DeliveryType>('RETIRO_LOCAL');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('EFECTIVO');
+  const [cashAmount, setCashAmount] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<{
@@ -146,6 +152,12 @@ export function CreateOrderModal({
     [products, quantities],
   );
 
+  const deliveryFee =
+    deliveryType === 'ENVIO_DOMICILIO' && tenant.deliveryCostEnabled
+      ? (tenant.deliveryCost ?? 0)
+      : 0;
+  const total = subtotal + deliveryFee;
+
   const totalUnits = useMemo(
     () => Object.values(quantities).reduce((sum, q) => sum + q, 0),
     [quantities],
@@ -184,6 +196,11 @@ export function CreateOrderModal({
       return;
     }
     if (!validate()) return;
+    const paysCash = paymentMethod === 'EFECTIVO' && cashAmount !== null;
+    if (paysCash && getCashError(cashAmount, total)) {
+      setError('Revisá con cuánto paga el cliente');
+      return;
+    }
 
     const dto: CreateOrderDto = {
       items: selectedItems,
@@ -192,6 +209,7 @@ export function CreateOrderModal({
       deliveryType,
       notes: notes.trim() || undefined,
       deliveryNotes: deliveryNotes.trim() || undefined,
+      cashAmount: paysCash ? cashAmount : undefined,
     };
 
     if (deliveryType === 'ENVIO_DOMICILIO') {
@@ -201,7 +219,7 @@ export function CreateOrderModal({
 
     setSubmitting(true);
     try {
-      const created = await createOrder(slug, dto);
+      const created = await createPanelOrder(slug, dto);
       onCreated(created);
       onClose();
     } catch (err) {
@@ -559,6 +577,14 @@ export function CreateOrderModal({
                 </button>
               ))}
             </div>
+            {paymentMethod === 'EFECTIVO' && (
+              <CashAmountField
+                label="¿Con cuánto paga?"
+                value={cashAmount}
+                total={total}
+                onChange={setCashAmount}
+              />
+            )}
           </section>
 
           <section className="space-y-3">
@@ -599,7 +625,7 @@ export function CreateOrderModal({
             )}
             {submitting
               ? 'Creando pedido...'
-              : `Crear pedido${totalUnits > 0 ? ` (${formatPrice(subtotal)})` : ''}`}
+              : `Crear pedido${totalUnits > 0 ? ` (${formatPrice(total)})` : ''}`}
           </button>
         </div>
       </div>

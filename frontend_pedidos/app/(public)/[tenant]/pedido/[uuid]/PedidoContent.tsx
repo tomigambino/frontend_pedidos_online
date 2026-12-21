@@ -15,6 +15,7 @@ import {
 } from '@/lib/utils/schedule';
 import { clearActiveOrder, readActiveOrder } from '@/lib/utils/active-order';
 import { formatPrice } from '@/lib/utils/format';
+import { getTotalLines } from '@/lib/utils/order-totals';
 import { formatOrderCode } from '@/lib/utils/order-code';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
@@ -308,11 +309,25 @@ export function PedidoContent({
                 </div>
               ))}
             </div>
-            <div className="p-4 bg-gray-50 flex justify-between items-center">
-              <span className="text-[var(--color-foreground)] font-bold text-base">Total</span>
-              <span className="text-xl font-extrabold text-[var(--color-primary)]">
-                {formatPrice(initialOrder.total)}
-              </span>
+            <div className="p-4 bg-gray-50 space-y-2">
+              {getTotalLines(initialOrder).map((line, i) => (
+                <div key={i} className="flex justify-between gap-4 text-sm text-[var(--color-muted)]">
+                  <span>{line.label}</span>
+                  <span className="font-medium text-[var(--color-foreground)]">{line.value}</span>
+                </div>
+              ))}
+              <div className="flex justify-between items-center">
+                <span className="text-[var(--color-foreground)] font-bold text-base">Total</span>
+                <span className="text-xl font-extrabold text-[var(--color-primary)]">
+                  {formatPrice(initialOrder.total)}
+                </span>
+              </div>
+              {initialOrder.cashAmount !== null && (
+                <p className="text-sm text-[var(--color-muted)]">
+                  Pagás con {formatPrice(initialOrder.cashAmount)}. Vuelto:{' '}
+                  {formatPrice(initialOrder.cashAmount - initialOrder.total)}
+                </p>
+              )}
             </div>
           </div>
         </section>

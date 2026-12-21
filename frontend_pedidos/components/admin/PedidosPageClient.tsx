@@ -193,6 +193,7 @@ export function PedidosPageClient({
       {createOpen && (
         <CreateOrderModal
           slug={tenantSlug}
+          tenant={tenant}
           products={products}
           categories={categories}
           loading={productsLoading}

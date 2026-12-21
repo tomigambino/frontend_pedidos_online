@@ -7,6 +7,7 @@ import type { OrderResponseDto } from '@/lib/api/orders';
 import type { TenantConfigResponseDto } from '@/lib/api/tenants';
 import { DELIVERY_LABELS, PAYMENT_LABELS } from '@/lib/order-labels';
 import { formatPrice } from '@/lib/utils/format';
+import { getTotalLines } from '@/lib/utils/order-totals';
 import { formatOrderCode } from '@/lib/utils/order-code';
 import { APP_TIMEZONE } from '@/lib/utils/schedule';
 import { isValidImageUrl } from '@/lib/utils/image';
@@ -150,11 +151,27 @@ function Recibo({
         ))}
       </div>
 
-      <div className="border-t border-dashed border-black pt-2">
+      <div className="space-y-0.5 border-t border-dashed border-black pt-2">
+        {getTotalLines(order).map((line, i) => (
+          <div key={i} className="flex justify-between gap-2">
+            <span>{line.label}</span>
+            <span>{line.value}</span>
+          </div>
+        ))}
         <div className="flex justify-between text-sm font-bold">
           <span>TOTAL</span>
           <span>{formatPrice(order.total)}</span>
         </div>
+        {order.paidAt ? (
+          <p className="font-bold uppercase">Pagado</p>
+        ) : (
+          order.cashAmount !== null && (
+            <div className="flex justify-between gap-2">
+              <span>Paga con {formatPrice(order.cashAmount)}</span>
+              <span>Vuelto {formatPrice(order.cashAmount - order.total)}</span>
+            </div>
+          )
+        )}
       </div>
 
       {order.notes && (

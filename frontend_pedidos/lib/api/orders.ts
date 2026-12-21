@@ -38,6 +38,8 @@ export interface CreateOrderDto {
   notes?: string;
   deliveryNotes?: string;
   desiredDeliveryTime?: string;
+  /** Con cuánto paga, solo en efectivo. */
+  cashAmount?: number;
 }
 
 export interface OrderResponseDto {
@@ -45,13 +47,21 @@ export interface OrderResponseDto {
   tenantId: string;
   status: OrderStatus;
   trackingUuid: string;
-  orderNumber: number | null;
+  orderNumber: number;
+  origin: 'WEB' | 'PANEL';
   cancellationReason: string | null;
+  subtotal: number;
+  /** Recargos (positivos) y descuentos (negativos). */
+  adjustments: { reason: string; amount: number }[];
   total: number;
   paymentMethod: PaymentMethod;
+  paidAt: string | null;
+  cashAmount: number | null;
   deliveryType: DeliveryType;
   notes: string | null;
   desiredDeliveryTime: string | null;
+  /** Hora aproximada en que está listo; null si es programado o no se cargó demora. */
+  estimatedReadyAt: string | null;
   customer: {
     id: string;
     name: string;
@@ -73,7 +83,8 @@ export interface OrderResponseDto {
 export interface DeliveryResponseDto {
   address: string;
   notes: string | null;
-  deliveryFee: number;
+  /** null: el costo del envío se arregla con el repartidor. */
+  deliveryFee: number | null;
 }
 
 export interface WhatsappLinkResponseDto {
@@ -87,6 +98,14 @@ export function getOrderByTracking(slug: string, trackingUuid: string) {
 
 export function createOrder(slug: string, dto: CreateOrderDto) {
   return apiClient<OrderResponseDto>(`/${slug}/orders`, {
+    method: 'POST',
+    body: JSON.stringify(dto),
+  });
+}
+
+/** Pedido cargado por el local (teléfono o mostrador). */
+export function createPanelOrder(slug: string, dto: CreateOrderDto) {
+  return apiClient<OrderResponseDto>(`/${slug}/orders/admin`, {
     method: 'POST',
     body: JSON.stringify(dto),
   });
@@ -172,11 +191,26 @@ export function getOrderCounts(
 export function updateOrderStatus(
   slug: string,
   orderId: string,
-  dto: { status: string; cancellationReason?: string },
+  dto: { status: OrderStatus; cancellationReason?: string; estimatedMinutes?: number },
 ) {
   return apiClient<OrderResponseDto>(`/${slug}/orders/${orderId}/status`, {
     method: 'PATCH',
     body: JSON.stringify(dto),
+  });
+}
+
+export function updateOrderPayment(slug: string, orderId: string, paid: boolean) {
+  return apiClient<OrderResponseDto>(`/${slug}/orders/${orderId}/payment`, {
+    method: 'PATCH',
+    body: JSON.stringify({ paid }),
+  });
+}
+
+/** Suma o resta minutos a la hora estimada de un pedido en preparación. */
+export function addEstimatedMinutes(slug: string, orderId: string, addMinutes: number) {
+  return apiClient<OrderResponseDto>(`/${slug}/orders/${orderId}/estimated-time`, {
+    method: 'PATCH',
+    body: JSON.stringify({ addMinutes }),
   });
 }
 

@@ -16,6 +16,7 @@ import {
   TERMINAL_STATES,
 } from '@/lib/order-labels';
 import { formatClock, formatPrice } from '@/lib/utils/format';
+import { getTotalLines } from '@/lib/utils/order-totals';
 import { formatOrderCode } from '@/lib/utils/order-code';
 import { APP_TIMEZONE } from '@/lib/utils/schedule';
 import { Toast, useToast } from '@/components/admin/Toast';
@@ -73,6 +74,7 @@ export function OrderCard({
 }) {
   const [loadingNext, setLoadingNext] = useState<OrderStatus | null>(null);
   const [sendingWa, setSendingWa] = useState(false);
+  const totalLines = getTotalLines(order);
   const isTerminal = TERMINAL_STATES.includes(order.status);
   const { toast, show } = useToast();
 
@@ -183,6 +185,21 @@ export function OrderCard({
           </p>
         )}
       </div>
+
+      {totalLines.length > 0 && (
+        <dl className="space-y-1 text-sm text-muted">
+          {totalLines.map((line, i) => (
+            <div key={i} className="flex justify-between gap-4">
+              <dt>{line.label}</dt>
+              <dd className="font-medium text-foreground">{line.value}</dd>
+            </div>
+          ))}
+          <div className="flex justify-between gap-4 font-bold text-foreground">
+            <dt>Total</dt>
+            <dd>{formatPrice(order.total)}</dd>
+          </div>
+        </dl>
+      )}
 
       {!isTerminal && (
         <div className="flex items-center gap-3">

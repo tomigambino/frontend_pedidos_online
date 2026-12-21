@@ -19,8 +19,8 @@ export function validateCustomer({
 
   if (!name.trim()) {
     errors.name = 'Ingresá el nombre';
-  } else if (!/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/.test(name.trim())) {
-    errors.name = 'El nombre solo puede tener letras y espacios';
+  } else if (!/^[a-zA-ZÀ-ÿ\s']{2,}$/.test(name.trim())) {
+    errors.name = 'El nombre solo puede tener letras, espacios y apóstrofes';
   }
 
   if (!phone.trim()) {
