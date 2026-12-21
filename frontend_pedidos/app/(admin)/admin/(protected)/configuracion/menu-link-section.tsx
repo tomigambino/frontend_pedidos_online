@@ -3,11 +3,12 @@
 import { useMemo, useState } from 'react';
 import { useAdminSession } from '@/components/admin/AdminSessionProvider';
 import { Toast, useToast } from '@/components/admin/Toast';
+import { MenuQr } from './menu-qr';
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL;
 
 export function MenuLinkSection() {
-  const { tenantSlug } = useAdminSession();
+  const { tenantSlug, tenantName } = useAdminSession();
   const { toast, show } = useToast();
   const [copied, setCopied] = useState(false);
 
@@ -37,12 +38,12 @@ export function MenuLinkSection() {
       <p className="text-sm text-muted mb-4">
         Compartí este link con tus clientes para que vean tu menú y hagan pedidos.
       </p>
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <input
           readOnly
           value={menuUrl}
           onFocus={(e) => e.target.select()}
-          className="flex-1 min-w-0 px-4 py-3 bg-black/5 border border-black/15 rounded-xl font-mono text-sm text-foreground cursor-default focus:outline-none focus:ring-0"
+          className="flex-1 min-w-56 px-4 py-3 bg-black/5 border border-black/15 rounded-xl font-mono text-sm text-foreground cursor-default focus:outline-none focus:ring-0"
         />
         <button
           type="button"
@@ -64,6 +65,12 @@ export function MenuLinkSection() {
           Abrir
         </a>
       </div>
+      <MenuQr
+        tenantName={tenantName}
+        tenantSlug={tenantSlug}
+        menuUrl={menuUrl}
+        onError={(message) => show(message, 'error')}
+      />
       <Toast toast={toast} />
     </section>
   );
