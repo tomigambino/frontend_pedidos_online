@@ -10,6 +10,7 @@ import {
   type PaymentMethod,
 } from '@/lib/api/orders';
 import { ACTIONS, VARIANT_CLASSES } from '@/lib/order-actions';
+import { formatOrderCode } from '@/lib/utils/order-code';
 import { APP_TIMEZONE } from '@/lib/utils/schedule';
 import { Toast, useToast } from '@/components/admin/Toast';
 
@@ -159,7 +160,7 @@ export function OrderCard({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mb-2">
             <span className="text-xl font-extrabold text-foreground">
-              #{order.id.slice(0, 8).toUpperCase()}
+              {formatOrderCode(order)}
             </span>
             <span
               className={`px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider ${BADGE_CLASSES[order.status]}`}

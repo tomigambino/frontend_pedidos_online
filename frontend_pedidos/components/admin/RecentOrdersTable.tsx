@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { getWhatsappLink, type OrderResponseDto, type OrderStatus } from '@/lib/api/orders';
+import { formatOrderCode } from '@/lib/utils/order-code';
 import { Toast, useToast } from '@/components/admin/Toast';
 
 const STATUS_LABELS: Record<OrderStatus, string> = {
@@ -83,7 +84,7 @@ export function RecentOrdersTable({
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="font-semibold text-foreground truncate">
-                    #{order.id.slice(0, 8).toUpperCase()} · {order.customer.name}
+                    {formatOrderCode(order)} · {order.customer.name}
                   </p>
                   <p className="text-sm text-muted">{order.items.length} productos</p>
                 </div>

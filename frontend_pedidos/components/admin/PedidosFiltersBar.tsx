@@ -77,7 +77,7 @@ export function PedidosFiltersBar({
           type="text"
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
-          placeholder="Buscar por cliente..."
+          placeholder="Buscar por cliente o número de pedido..."
           className="w-full pl-10 pr-4 py-3 rounded-xl border border-gray-100 focus:border-primary focus:outline-none bg-white transition-all text-sm shadow-sm"
         />
       </div>

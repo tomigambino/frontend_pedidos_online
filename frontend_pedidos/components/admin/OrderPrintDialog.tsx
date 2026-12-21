@@ -9,6 +9,7 @@ import type {
   PaymentMethod,
 } from '@/lib/api/orders';
 import type { TenantConfigResponseDto } from '@/lib/api/tenants';
+import { formatOrderCode } from '@/lib/utils/order-code';
 import { APP_TIMEZONE } from '@/lib/utils/schedule';
 import { isValidImageUrl } from '@/lib/utils/image';
 
@@ -43,10 +44,6 @@ function formatDateTime(iso: string): string {
   return dateTimeFormatter.format(new Date(iso));
 }
 
-function shortId(order: OrderResponseDto): string {
-  return `#${order.id.slice(0, 8).toUpperCase()}`;
-}
-
 function ComandaCocina({ order }: { order: OrderResponseDto }) {
   return (
     <div className="space-y-2">
@@ -56,7 +53,7 @@ function ComandaCocina({ order }: { order: OrderResponseDto }) {
       </div>
 
       <div className="space-y-0.5 border-t border-dashed border-black pt-2">
-        <p className="text-sm font-bold">{shortId(order)}</p>
+        <p className="text-sm font-bold">{formatOrderCode(order)}</p>
         <p>{formatDateTime(order.createdAt)}</p>
         <p className="font-bold uppercase">
           {DELIVERY_LABELS[order.deliveryType]}
@@ -122,7 +119,7 @@ function Recibo({
       </div>
 
       <div className="space-y-0.5 border-t border-dashed border-black pt-2">
-        <p className="text-sm font-bold">{shortId(order)}</p>
+        <p className="text-sm font-bold">{formatOrderCode(order)}</p>
         <p>{formatDateTime(order.createdAt)}</p>
       </div>
 

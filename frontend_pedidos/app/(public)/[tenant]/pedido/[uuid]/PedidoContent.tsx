@@ -11,6 +11,7 @@ import {
   getZonedDateKey,
 } from '@/lib/utils/schedule';
 import { clearActiveOrder, readActiveOrder } from '@/lib/utils/active-order';
+import { formatOrderCode } from '@/lib/utils/order-code';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 const STEPS = ['PENDIENTE', 'EN_PREPARACION', 'LISTO', 'ENTREGADO'] as const;
@@ -62,7 +63,6 @@ export function PedidoContent({
   const isTerminalNegative = TERMINAL_NEGATIVE.includes(status);
   const isTerminal = status === 'ENTREGADO' || isTerminalNegative;
   const currentStepIndex = STEPS.indexOf(status as typeof STEPS[number]);
-  const trackingCode = initialOrder.trackingUuid.slice(0, 8).toUpperCase();
 
   const target = now
     ? getTargetShift(
@@ -119,7 +119,7 @@ export function PedidoContent({
 
   const whatsappMessage = tenant.whatsapp
     ? `https://wa.me/${tenant.whatsapp}?text=${encodeURIComponent(
-        `¡Hola! Quisiera consultar sobre mi pedido ${trackingCode} (${tenant.name}).`,
+        `¡Hola! Quisiera consultar sobre mi pedido ${formatOrderCode(initialOrder)} (${tenant.name}).`,
       )}`
     : null;
 
@@ -235,7 +235,7 @@ export function PedidoContent({
             </p>
             <div className="flex items-center justify-between">
               <p className="text-[var(--color-foreground)] font-bold text-lg">
-                #{trackingCode}
+                {formatOrderCode(initialOrder)}
               </p>
               <button
                 onClick={handleCopy}
