@@ -64,3 +64,11 @@ export function hideCategory(slug: string, id: string) {
     method: 'PATCH',
   });
 }
+
+/** Guarda el orden en que se muestran: los ids van de primero a último. */
+export function reorderCategories(slug: string, ids: string[]) {
+  return apiClient<void>(`/${slug}/categories/admin/order`, {
+    method: 'PATCH',
+    body: JSON.stringify({ ids }),
+  });
+}

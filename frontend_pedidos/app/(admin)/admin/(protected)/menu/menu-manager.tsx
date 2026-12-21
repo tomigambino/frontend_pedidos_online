@@ -8,6 +8,7 @@ import {
   deleteProduct,
   getProductsAdmin,
   hideProduct,
+  reorderProducts,
   type ProductResponseDto,
 } from '@/lib/api/products';
 import {
@@ -15,12 +16,15 @@ import {
   deleteCategory,
   getCategoriesAdmin,
   hideCategory,
+  reorderCategories,
   type CategoryResponseDto,
 } from '@/lib/api/categories';
 import { ProductFormModal } from '@/components/admin/ProductFormModal';
 import { CategoryFormModal } from '@/components/admin/CategoryFormModal';
 import { Toast, useToast } from '@/components/admin/Toast';
 import { ConfirmModal } from '@/components/admin/ConfirmModal';
+import { MoveButtons, type MoveControls } from '@/components/admin/MoveButtons';
+import { moveItem } from '@/lib/utils/move-item';
 import { Pagination } from '@/components/admin/Pagination';
 
 type Tab = 'productos' | 'categorias';
@@ -44,6 +48,8 @@ export function MenuManager() {
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
   const [loading, setLoading] = useState(true);
+
+  const [savingOrder, setSavingOrder] = useState(false);
 
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
@@ -119,6 +125,35 @@ export function MenuManager() {
     } catch {
       show('No se pudo actualizar la categoría', 'error');
     }
+  }
+
+  async function saveOrder(request: Promise<void>) {
+    setSavingOrder(true);
+    try {
+      await request;
+    } catch {
+      show('No se pudo guardar el orden', 'error');
+      await loadData();
+    } finally {
+      setSavingOrder(false);
+    }
+  }
+
+  function handleMoveCategory(id: string, step: -1 | 1) {
+    const next = moveItem(categories, id, step);
+    setCategories(next);
+    void saveOrder(reorderCategories(tenantSlug, next.map((c) => c.id)));
+  }
+
+  // El orden es dentro de cada categoría: el resto de los productos no se toca.
+  function handleMoveProduct(id: string, step: -1 | 1) {
+    const inCategory = moveItem(
+      products.filter((p) => p.categoryId === categoryFilter),
+      id,
+      step,
+    );
+    setProducts([...products.filter((p) => p.categoryId !== categoryFilter), ...inCategory]);
+    void saveOrder(reorderProducts(tenantSlug, inCategory.map((p) => p.id)));
   }
 
   async function handleDeleteProduct(product: ProductResponseDto) {
@@ -199,6 +234,17 @@ export function MenuManager() {
   const filteredCategories = categories.filter((c) =>
     c.name.toLowerCase().includes(normalizedSearch),
   );
+
+  // Solo se ordena con la lista completa a la vista: con una búsqueda o una página
+  // parcial se guardaría un orden a medias.
+  const isFullList =
+    normalizedSearch === '' && totalPages === 1 && (tab === 'categorias' || categoryFilter !== '');
+  const orderHint =
+    tab === 'productos' && normalizedSearch === '' && totalPages === 1
+      ? 'Elegí una categoría para cambiar el orden de sus productos en el menú.'
+      : null;
+  const moveControls = (onMove: MoveControls['onMove']) =>
+    isFullList ? { onMove, disabled: savingOrder } : null;
 
   return (
     <div className="max-w-7xl mx-auto px-4 md:px-8 py-8 pb-24">
@@ -301,11 +347,19 @@ export function MenuManager() {
         </p>
       ) : null}
 
+      {!loading && !isFullList && orderHint && (
+        <p className="text-sm text-muted mb-6 flex items-center gap-2">
+          <span className="material-symbols-outlined text-lg">swap_vert</span>
+          {orderHint}
+        </p>
+      )}
+
       {loading ? (
         <div className="text-muted py-12 text-center">Cargando…</div>
       ) : tab === 'productos' ? (
         <ProductsSection
           products={filteredProducts}
+          moveControls={moveControls(handleMoveProduct)}
           page={page}
           totalPages={totalPages}
           onToggle={handleToggleProduct}
@@ -316,6 +370,7 @@ export function MenuManager() {
       ) : (
         <CategoriesSection
           categories={filteredCategories}
+          moveControls={moveControls(handleMoveCategory)}
           page={page}
           totalPages={totalPages}
           onToggle={handleToggleCategory}
@@ -387,6 +442,7 @@ export function MenuManager() {
 
 function ProductsSection({
   products,
+  moveControls,
   page,
   totalPages,
   onToggle,
@@ -395,6 +451,7 @@ function ProductsSection({
   onPageChange,
 }: {
   products: ProductResponseDto[];
+  moveControls: MoveControls | null;
   page: number;
   totalPages: number;
   onToggle: (id: string, currentlyActive: boolean) => void;
@@ -408,7 +465,7 @@ function ProductsSection({
   return (
     <>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {products.map((p) => (
+        {products.map((p, i) => (
           <div
             key={p.id}
             className={`bg-white rounded-xl border border-black/5 shadow-sm overflow-hidden flex flex-col ${
@@ -457,6 +514,15 @@ function ProductsSection({
                   </label>
                 </div>
                 <div className="flex gap-1">
+                  {moveControls && (
+                    <MoveButtons
+                      id={p.id}
+                      name={p.name}
+                      isFirst={i === 0}
+                      isLast={i === products.length - 1}
+                      controls={moveControls}
+                    />
+                  )}
                   <button
                     type="button"
                     onClick={() => onEdit(p)}
@@ -486,6 +552,7 @@ function ProductsSection({
 
 function CategoriesSection({
   categories,
+  moveControls,
   page,
   totalPages,
   onToggle,
@@ -494,6 +561,7 @@ function CategoriesSection({
   onPageChange,
 }: {
   categories: CategoryResponseDto[];
+  moveControls: MoveControls | null;
   page: number;
   totalPages: number;
   onToggle: (id: string, currentlyActive: boolean) => void;
@@ -507,7 +575,7 @@ function CategoriesSection({
   return (
     <>
       <div className="grid grid-cols-1 sm:hidden gap-4">
-        {categories.map((c) => (
+        {categories.map((c, i) => (
           <div
             key={c.id}
             className={`bg-white rounded-xl border border-black/5 shadow-sm p-4 ${
@@ -541,6 +609,15 @@ function CategoriesSection({
                 </label>
               </div>
               <div className="flex gap-1">
+                {moveControls && (
+                  <MoveButtons
+                    id={c.id}
+                    name={c.name}
+                    isFirst={i === 0}
+                    isLast={i === categories.length - 1}
+                    controls={moveControls}
+                  />
+                )}
                 <button
                   type="button"
                   onClick={() => onEdit(c)}
@@ -574,7 +651,7 @@ function CategoriesSection({
             </tr>
           </thead>
           <tbody className="divide-y divide-black/5">
-            {categories.map((c) => (
+            {categories.map((c, i) => (
               <tr key={c.id} className={c.isActive ? '' : 'opacity-60'}>
                 <td className="px-5 py-4 font-semibold text-foreground">{c.name}</td>
                 <td className="px-5 py-4 text-muted">{c.productCount}</td>
@@ -598,6 +675,15 @@ function CategoriesSection({
                       />
                       <div className="w-11 h-6 bg-gray-200 rounded-full peer peer-checked:bg-primary after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border after:border-gray-300 after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full peer-checked:after:border-white" />
                     </label>
+                    {moveControls && (
+                      <MoveButtons
+                        id={c.id}
+                        name={c.name}
+                        isFirst={i === 0}
+                        isLast={i === categories.length - 1}
+                        controls={moveControls}
+                      />
+                    )}
                     <button
                       type="button"
                       onClick={() => onEdit(c)}

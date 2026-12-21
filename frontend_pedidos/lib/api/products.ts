@@ -74,3 +74,11 @@ export function deleteProductImage(slug: string, id: string) {
     method: 'DELETE',
   });
 }
+
+/** Guarda el orden en que se muestran: los ids van de primero a último. */
+export function reorderProducts(slug: string, ids: string[]) {
+  return apiClient<void>(`/${slug}/products/admin/order`, {
+    method: 'PATCH',
+    body: JSON.stringify({ ids }),
+  });
+}
