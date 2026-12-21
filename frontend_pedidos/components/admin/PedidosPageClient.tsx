@@ -33,7 +33,7 @@ export function PedidosPageClient({
   autoCreate?: boolean;
 }) {
   const filtersHook = usePedidosFilters();
-  const { search, dateFrom, dateTo, status } = filtersHook;
+  const { search, isToday, dateFrom, dateTo, status } = filtersHook;
   const [orders, setOrders] = useState(initialOrders);
   const [counts, setCounts] = useState(initialCounts);
   const [createOpen, setCreateOpen] = useState(false);
@@ -44,17 +44,18 @@ export function PedidosPageClient({
   const { toast, show } = useToast();
 
   const fetchData = useCallback(async () => {
+    const period = isToday ? { jornada: 'actual' as const } : { dateFrom, dateTo };
     try {
       const [ordersRes, countsRes] = await Promise.all([
-        getOrdersFiltered(tenantSlug, { search, dateFrom, dateTo, status }),
-        getOrderCounts(tenantSlug, { search, dateFrom, dateTo }),
+        getOrdersFiltered(tenantSlug, { search, ...period, status }),
+        getOrderCounts(tenantSlug, { search, ...period }),
       ]);
       setOrders(ordersRes.data);
       setCounts(countsRes);
     } catch {
       // mantener datos actuales; el próximo poll reintenta
     }
-  }, [tenantSlug, search, dateFrom, dateTo, status]);
+  }, [tenantSlug, search, isToday, dateFrom, dateTo, status]);
 
   useEffect(() => {
     const timeout = setTimeout(fetchData, 0);

@@ -4,13 +4,13 @@ import { useEffect, useState } from 'react';
 import type { OrderStatus } from '@/lib/api/orders';
 import { today } from '@/lib/dates';
 
-export { today };
-
 export function usePedidosFilters() {
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
-  const [dateFrom, setDateFrom] = useState<string | undefined>(() => today());
-  const [dateTo, setDateTo] = useState<string | undefined>(() => today());
+  // "Hoy" es la jornada en curso, que puede pasar la medianoche: la calcula el
+  // backend. Las fechas solo se usan en el rango elegido a mano.
+  const [isToday, setIsToday] = useState(true);
+  const [range, setRange] = useState<{ from?: string; to?: string }>({});
   const [status, setStatus] = useState<OrderStatus | undefined>(undefined);
 
   useEffect(() => {
@@ -18,28 +18,40 @@ export function usePedidosFilters() {
     return () => clearTimeout(t);
   }, [searchInput]);
 
+  // Con "Hoy" activo el selector muestra la fecha actual como punto de partida.
+  const shownRange = isToday ? { from: today(), to: today() } : range;
+
+  function setDateFrom(from?: string) {
+    setIsToday(false);
+    setRange({ ...shownRange, from });
+  }
+
+  function setDateTo(to?: string) {
+    setIsToday(false);
+    setRange({ ...shownRange, to });
+  }
+
   function showAll() {
-    setDateFrom(undefined);
-    setDateTo(undefined);
+    setIsToday(false);
+    setRange({});
   }
 
   function resetToToday() {
-    setDateFrom(today());
-    setDateTo(today());
+    setIsToday(true);
   }
 
   return {
     searchInput,
     setSearchInput,
     search,
-    dateFrom,
-    dateTo,
+    isToday,
+    dateFrom: shownRange.from,
+    dateTo: shownRange.to,
     setDateFrom,
     setDateTo,
     status,
     setStatus,
     showAll,
     resetToToday,
-    filters: { search, dateFrom, dateTo, status },
   };
 }

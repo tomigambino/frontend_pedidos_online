@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import type { OrderStatus } from '@/lib/api/orders';
-import { today, usePedidosFilters } from '@/hooks/usePedidosFilters';
+import { usePedidosFilters } from '@/hooks/usePedidosFilters';
 
 const MONTHS_SHORT = [
   'Ene',
@@ -51,6 +51,7 @@ export function PedidosFiltersBar({
   const {
     searchInput,
     setSearchInput,
+    isToday,
     dateFrom,
     dateTo,
     setDateFrom,
@@ -62,9 +63,8 @@ export function PedidosFiltersBar({
   } = filtersHook;
   const [pickerOpen, setPickerOpen] = useState(false);
 
-  const isToday = dateFrom === today() && dateTo === today();
-  const isAll = !dateFrom && !dateTo;
-  const dateLabel = isAll ? null : isToday ? 'Hoy' : buildDateLabel(dateFrom, dateTo);
+  const isAll = !isToday && !dateFrom && !dateTo;
+  const dateLabel = buildDateLabel(dateFrom, dateTo);
   const totalCount = Object.values(counts).reduce((a, b) => a + b, 0);
 
   return (

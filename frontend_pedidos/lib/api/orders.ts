@@ -122,6 +122,8 @@ export interface OrderFilters {
   search?: string;
   dateFrom?: string;
   dateTo?: string;
+  /** Jornada en curso del local: la resuelve el backend según sus horarios. */
+  jornada?: 'actual';
   page?: number;
   limit?: number;
 }

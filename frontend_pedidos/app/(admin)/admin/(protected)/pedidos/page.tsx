@@ -2,7 +2,6 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { PedidosPageClient } from '@/components/admin/PedidosPageClient';
 import { getMe, type AdminSession } from '@/lib/api/auth';
-import { today } from '@/lib/dates';
 import { getOrderCounts, getOrdersFiltered } from '@/lib/api/orders';
 import { getTenantAvailability } from '@/lib/api/tenants';
 
@@ -21,10 +20,9 @@ export default async function PedidosPage({
     redirect('/admin/login');
   }
 
-  const date = today();
   const [orders, counts, tenant] = await Promise.all([
-    getOrdersFiltered(session.tenantSlug, { dateFrom: date, dateTo: date }, cookie),
-    getOrderCounts(session.tenantSlug, { dateFrom: date, dateTo: date }, cookie),
+    getOrdersFiltered(session.tenantSlug, { jornada: 'actual' }, cookie),
+    getOrderCounts(session.tenantSlug, { jornada: 'actual' }, cookie),
     getTenantAvailability(session.tenantSlug),
   ]);
 
