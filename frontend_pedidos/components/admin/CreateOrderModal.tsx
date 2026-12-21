@@ -180,8 +180,8 @@ export function CreateOrderModal({
     }
     if (!phone.trim()) {
       newErrors.phone = 'Ingresá el teléfono';
-    } else if (!/^[0-9\s+]+$/.test(phone.trim())) {
-      newErrors.phone = 'Solo se permiten números, espacio y +';
+    } else if (!/^[0-9+\-\s()]{6,20}$/.test(phone.trim())) {
+      newErrors.phone = 'Ingresá entre 6 y 20 caracteres: números, espacios, +, - o paréntesis';
     }
     if (deliveryType === 'ENVIO_DOMICILIO') {
       if (!address.trim()) {
@@ -457,7 +457,7 @@ export function CreateOrderModal({
                   type="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  maxLength={15}
+                  maxLength={20}
                   placeholder="+54 9 11 0000-0000"
                   className="w-full h-11 px-4 bg-white border border-black/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-foreground text-sm"
                 />

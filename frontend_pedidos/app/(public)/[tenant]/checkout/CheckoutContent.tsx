@@ -150,8 +150,8 @@ export function CheckoutContent({
     }
     if (!phone.trim()) {
       newErrors.phone = 'Ingresá tu teléfono';
-    } else if (!/^[0-9\s+]+$/.test(phone.trim())) {
-      newErrors.phone = 'Solo se permiten números, espacio y +';
+    } else if (!/^[0-9+\-\s()]{6,20}$/.test(phone.trim())) {
+      newErrors.phone = 'Ingresá entre 6 y 20 caracteres: números, espacios, +, - o paréntesis';
     }
     if (deliveryType === 'ENVIO_DOMICILIO') {
       if (!address.trim()) {
@@ -273,7 +273,7 @@ export function CheckoutContent({
                     ref={phoneRef}
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    maxLength={15}
+                    maxLength={20}
                     placeholder="+54 9 11 0000-0000"
                     type="tel"
                     className="w-full h-12 rounded-xl border border-gray-200 pl-12 pr-4 text-[var(--color-foreground)] text-base outline-none focus:border-[var(--color-primary)] focus:ring-1 focus:ring-[var(--color-primary)] transition-colors"
