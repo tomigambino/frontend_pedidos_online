@@ -47,7 +47,7 @@ export default async function MenuPage({
     <>
       <ActiveOrderBanner slug={slug} />
       <main className={`w-full ${tenant.secondaryColor ? 'bg-[var(--color-secondary)]/10' : 'bg-gray-50'}`}>
-        <section className="relative h-[751px] w-full flex flex-col justify-end overflow-hidden">
+        <section className="relative min-h-[520px] w-full flex flex-col justify-end overflow-hidden">
           <div className="absolute inset-0 z-0">
             {tenant.banner ? (
               <Image
@@ -63,7 +63,7 @@ export default async function MenuPage({
             )}
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-black/10" />
           </div>
-          <div className="relative z-10 w-full max-w-7xl mx-auto px-6 pb-20 text-white flex flex-col items-center text-center">
+          <div className="relative z-10 w-full max-w-7xl mx-auto px-6 pt-12 pb-12 text-white flex flex-col items-center text-center">
             <div className="w-24 h-24 bg-white rounded-3xl p-4 shadow-xl mb-6 flex items-center justify-center drop-shadow-md shadow-md">
               {tenant.logo ? (
                 <Image
