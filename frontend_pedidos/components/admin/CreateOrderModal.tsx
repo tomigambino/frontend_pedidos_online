@@ -385,20 +385,20 @@ export function CreateOrderModal({
                                   )}
                                 </div>
                                 <div className="flex-1 min-w-0">
-                                  <p className="text-sm font-semibold text-foreground truncate">
+                                  <p className="text-sm font-semibold text-foreground line-clamp-2">
                                     {product.name}
                                   </p>
                                   <p className="text-sm text-primary font-bold">
                                     {formatPrice(product.price)}
                                   </p>
                                 </div>
-                                <div className="flex items-center gap-2 shrink-0">
+                                <div className="flex items-center gap-1 shrink-0">
                                   <button
                                     type="button"
                                     onClick={() => setQuantity(product.id, quantity - 1)}
                                     disabled={quantity === 0}
                                     aria-label={`Quitar ${product.name}`}
-                                    className="w-8 h-8 rounded-lg bg-black/5 text-foreground flex items-center justify-center transition-colors hover:bg-black/10 disabled:opacity-30"
+                                    className="size-11 rounded-lg bg-black/5 text-foreground flex items-center justify-center transition-colors hover:bg-black/10 disabled:opacity-30"
                                   >
                                     <span className="material-symbols-outlined text-lg">
                                       remove
@@ -411,7 +411,7 @@ export function CreateOrderModal({
                                     type="button"
                                     onClick={() => setQuantity(product.id, quantity + 1)}
                                     aria-label={`Agregar ${product.name}`}
-                                    className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center transition-colors hover:bg-primary/20"
+                                    className="size-11 rounded-lg bg-primary/10 text-primary flex items-center justify-center transition-colors hover:bg-primary/20"
                                   >
                                     <span className="material-symbols-outlined text-lg">
                                       add
