@@ -18,6 +18,7 @@ import { getCashError } from '@/lib/utils/cash';
 import { validateCustomer } from '@/lib/utils/customer-form';
 import { formatPrice } from '@/lib/utils/format';
 import { isValidImageUrl } from '@/lib/utils/image';
+import { normalizeText } from '@/lib/utils/text';
 
 interface CreateOrderModalProps {
   slug: string;
@@ -58,7 +59,7 @@ export function CreateOrderModal({
     address?: string;
   }>({});
 
-  const normalizedSearch = search.trim().toLowerCase();
+  const normalizedSearch = normalizeText(search);
   const isSearching = normalizedSearch.length > 0;
 
   const groups = useMemo(() => {
@@ -84,7 +85,7 @@ export function CreateOrderModal({
           allProducts: group.allProducts,
           products: isSearching
             ? group.allProducts.filter((p) =>
-                p.name.toLowerCase().includes(normalizedSearch),
+                normalizeText(p.name).includes(normalizedSearch),
               )
             : group.allProducts,
         }))
