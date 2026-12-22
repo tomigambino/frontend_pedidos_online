@@ -170,6 +170,16 @@ export function OrderCard({
                 <span className="min-w-0 break-words">{address}</span>
               </p>
             )}
+            {order.delivery?.notes && (
+              <p className="flex items-start gap-1.5">
+                <span className="material-symbols-outlined text-lg" aria-hidden="true">
+                  info
+                </span>
+                <span className="min-w-0 break-words font-medium text-foreground">
+                  {order.delivery.notes}
+                </span>
+              </p>
+            )}
           </div>
           <button
             type="button"
