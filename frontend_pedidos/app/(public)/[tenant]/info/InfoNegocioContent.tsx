@@ -11,6 +11,7 @@ import {
   getEffectiveDaySchedule,
   getZonedDateKey,
 } from '@/lib/utils/schedule';
+import { whatsappUrl } from '@/lib/utils/phone';
 
 export function InfoNegocioContent({
   slug,
@@ -40,6 +41,8 @@ export function InfoNegocioContent({
     now && todaySchedule.isOpen && todaySchedule.slots.length > 0
       ? todaySchedule.slots.map(formatSlot).join(', ')
       : null;
+
+  const whatsappHref = whatsappUrl(tenant.whatsapp);
 
   return (
     <div className={`relative flex min-h-screen w-full flex-col ${tenant.secondaryColor ? 'bg-[var(--color-secondary)]/10' : 'bg-gray-50'}`}>
@@ -88,9 +91,9 @@ export function InfoNegocioContent({
               </p>
             )}
 
-            {tenant.whatsapp && (
+            {whatsappHref && (
               <a
-                href={`https://wa.me/${tenant.whatsapp}`}
+                href={whatsappHref}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="mt-8 w-full md:w-auto inline-flex items-center justify-center gap-3 bg-[#25D366] hover:bg-[#20ba5a] text-white px-8 py-4 rounded-xl font-bold transition-all active:scale-95 shadow-lg"

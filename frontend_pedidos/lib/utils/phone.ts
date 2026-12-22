@@ -31,6 +31,13 @@ function toWhatsappNumber(phone: string): string | null {
   return null;
 }
 
+/** Enlace para escribir por WhatsApp, o null si el número no alcanza para armarlo. */
+export function whatsappUrl(phone: string | null, text?: string): string | null {
+  const number = phone ? toWhatsappNumber(phone) : null;
+  if (!number) return null;
+  return `https://wa.me/${number}${text ? `?text=${encodeURIComponent(text)}` : ''}`;
+}
+
 export function hasAreaCode(phone: string): boolean {
   return toWhatsappNumber(phone) !== null;
 }

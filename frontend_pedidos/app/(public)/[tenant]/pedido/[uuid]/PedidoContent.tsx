@@ -17,6 +17,7 @@ import { clearActiveOrder, readActiveOrder } from '@/lib/utils/active-order';
 import { formatClock, formatPrice } from '@/lib/utils/format';
 import { getTotalLines } from '@/lib/utils/order-totals';
 import { formatOrderCode } from '@/lib/utils/order-code';
+import { whatsappUrl } from '@/lib/utils/phone';
 
 const STEPS = ['PENDIENTE', 'EN_PREPARACION', 'LISTO', 'ENTREGADO'] as const;
 const TERMINAL_NEGATIVE = ['CANCELADO', 'NO_RETIRADO'];
@@ -99,11 +100,10 @@ export function PedidoContent({
     setTimeout(() => setShowCopied(false), 2000);
   }, []);
 
-  const whatsappMessage = tenant.whatsapp
-    ? `https://wa.me/${tenant.whatsapp}?text=${encodeURIComponent(
-        `¡Hola! Quisiera consultar sobre mi pedido ${formatOrderCode(initialOrder)} (${tenant.name}).`,
-      )}`
-    : null;
+  const whatsappHref = whatsappUrl(
+    tenant.whatsapp,
+    `¡Hola! Quisiera consultar sobre mi pedido ${formatOrderCode(initialOrder)} (${tenant.name}).`,
+  );
 
   const statusInfo = STATUS_INFO[status] ?? { title: 'Estado actual', description: '' };
 
@@ -384,11 +384,11 @@ export function PedidoContent({
         }
       `}</style>
 
-      {whatsappMessage && (
+      {whatsappHref && (
         <div className="fixed bottom-0 left-0 w-full p-4 bg-white/80 backdrop-blur-md border-t border-gray-100">
           <div className="max-w-lg mx-auto">
             <a
-              href={whatsappMessage}
+              href={whatsappHref}
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center justify-center gap-3 w-full py-4 bg-[#25D366] text-white rounded-xl font-bold text-base shadow-lg active:scale-95 transition-all hover:brightness-105"

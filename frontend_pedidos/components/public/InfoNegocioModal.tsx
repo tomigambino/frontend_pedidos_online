@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from 'react';
 import type { TenantConfigResponseDto } from '@/lib/api/tenants';
+import { whatsappUrl } from '@/lib/utils/phone';
 import { buildWeekSchedule, formatSlot } from '@/lib/utils/schedule';
 
 export function InfoNegocioModal({
@@ -12,6 +13,7 @@ export function InfoNegocioModal({
   trigger?: ReactNode;
 }) {
   const [isOpen, setIsOpen] = useState(false);
+  const whatsappHref = whatsappUrl(tenant.whatsapp);
   const weekSchedule = isOpen
     ? buildWeekSchedule(tenant.schedule.regular, tenant.schedule.exceptions)
     : [];
@@ -86,11 +88,11 @@ export function InfoNegocioModal({
                 </div>
               </div>
 
-              {tenant.whatsapp && (
+              {whatsappHref && (
                 <div>
                   <p className="text-sm text-[var(--color-muted)]">WhatsApp</p>
                   <a
-                    href={`https://wa.me/${tenant.whatsapp}`}
+                    href={whatsappHref}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-[var(--color-primary)] hover:underline"

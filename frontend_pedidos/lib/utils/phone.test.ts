@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hasAreaCode } from './phone';
+import { hasAreaCode, whatsappUrl } from './phone';
 
 describe('hasAreaCode', () => {
   it.each([
@@ -20,4 +20,23 @@ describe('hasAreaCode', () => {
       expect(hasAreaCode(phone)).toBe(false);
     },
   );
+});
+
+describe('whatsappUrl', () => {
+  it.each(['3534183665', '5493534183665', '+54 9 353 418-3665', '0353 15 418 3665'])(
+    'agrega el código de país a %s',
+    (phone) => {
+      expect(whatsappUrl(phone)).toBe('https://wa.me/5493534183665');
+    },
+  );
+
+  it('codifica el mensaje', () => {
+    expect(whatsappUrl('11 2345 6789', 'Pedido #100')).toBe(
+      'https://wa.me/5491123456789?text=Pedido%20%23100',
+    );
+  });
+
+  it.each([null, '', '4183665'])('devuelve null con %s', (phone) => {
+    expect(whatsappUrl(phone)).toBeNull();
+  });
 });

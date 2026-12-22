@@ -136,7 +136,7 @@ Archivo: `app/(public)/[tenant]/pedido/[uuid]/PedidoContent.tsx`
 - **Cierre automático** en estados terminales: `ENTREGADO`, `CANCELADO`, `NO_RETIRADO`.
 - **Stepper** 4 pasos: `PENDIENTE → EN_PREPARACION → LISTO → ENTREGADO` (iconos + barra de progreso).
 - **Pantalla aparte** para `CANCELADO` / `NO_RETIRADO` (icono rojo, motivo de cancelación si existe).
-- Botón WhatsApp con link prellenado (`tenant.whatsapp`).
+- Botón WhatsApp con link prellenado. Los enlaces al WhatsApp del local se arman con `whatsappUrl` (`lib/utils/phone.ts`), que agrega el código de país. Si el número está incompleto, el botón no se muestra.
 - **Banner de pedido activo**: el UUID se guarda en `localStorage` (`pedido_activo_<slug>`) y la portada muestra `ActiveOrderBanner` mientras el pedido no llegue a un estado terminal.
 
 ---
