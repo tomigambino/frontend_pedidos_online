@@ -83,7 +83,7 @@ app/
 - **Slug en URL**: `app/(public)/[tenant]/` — el slug identifica al negocio.
 - **Layout público** (`app/(public)/[tenant]/layout.tsx`): `getTenantAvailability(slug)` en RSC; inyecta CSS vars `--color-primary` y `--color-secondary` en `style` del contenedor raíz.
 - **Tema dinámico**: componentes consumen `var(--color-primary)`, `var(--color-secondary)`, `var(--color-foreground)`, `var(--color-muted)` definidas en `globals.css` y sobrescritas por tenant. No hay modo oscuro.
-- Piezas compartidas de las pantallas públicas: `PublicHeader`, `PublicBottomNav`, `ClosedNotice` y `DelayNotice`.
+- Piezas compartidas de las pantallas públicas: `PublicHeader`, `PublicBottomNav`, `QuantityStepper`, `ClosedNotice` y `DelayNotice`. En el menú, `PublicBottomNav` incluye `CartBar` (cantidad y total de los productos, sin el envío) cuando hay algo en el carrito.
 
 ---
 
