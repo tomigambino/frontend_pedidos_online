@@ -12,12 +12,12 @@ export const STATUS_LABELS: Record<OrderStatus, string> = {
 };
 
 export const STATUS_BADGE_CLASSES: Record<OrderStatus, string> = {
-  PENDIENTE: 'bg-order-new/10 text-order-new',
-  EN_PREPARACION: 'bg-order-preparing/10 text-order-preparing',
-  LISTO: 'bg-order-ready/10 text-order-ready',
-  ENTREGADO: 'bg-order-delivered/10 text-order-delivered',
-  CANCELADO: 'bg-status-closed/10 text-status-closed',
-  NO_RETIRADO: 'bg-status-closed/10 text-status-closed',
+  PENDIENTE: 'bg-order-new text-amber-950',
+  EN_PREPARACION: 'bg-order-preparing text-white',
+  LISTO: 'bg-order-ready text-white',
+  ENTREGADO: 'bg-slate-200 text-slate-700',
+  CANCELADO: 'bg-red-100 text-red-800',
+  NO_RETIRADO: 'bg-red-100 text-red-800',
 };
 
 export const DELIVERY_LABELS: Record<DeliveryType, string> = {
