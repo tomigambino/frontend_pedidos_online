@@ -20,21 +20,32 @@ function ProductCard({
   isOpen: boolean;
 }) {
   return (
-    <div className="flex items-stretch justify-between gap-4 rounded-xl bg-white p-4 shadow-sm border border-gray-100">
-      <div className="flex flex-[2_2_0px] flex-col justify-between">
-        <div className="flex flex-col gap-1">
-          <p className="text-[var(--color-primary)] font-bold text-lg">
-            {formatPrice(product.price)}
-          </p>
-          <p className="text-[var(--color-foreground)] text-base font-bold leading-tight">
+    <div className="flex flex-col gap-2 rounded-xl bg-white p-3 shadow-sm border border-gray-100">
+      <div className="flex flex-1 items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <h3 className="text-[var(--color-foreground)] text-base font-bold leading-tight break-words">
             {product.name}
-          </p>
+          </h3>
           {product.description && (
-            <p className="text-[var(--color-muted)] text-sm font-normal leading-normal">
+            <p className="text-[var(--color-muted)] text-sm leading-snug">
               {product.description}
             </p>
           )}
         </div>
+        {isValidImageUrl(product.imageUrl) && (
+          <Image
+            src={product.imageUrl}
+            alt={product.name}
+            width={96}
+            height={96}
+            className="size-24 shrink-0 rounded-lg object-cover"
+          />
+        )}
+      </div>
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-[var(--color-primary)] text-lg font-bold">
+          {formatPrice(product.price)}
+        </p>
         <AddToCartButton
           productId={product.id}
           name={product.name}
@@ -42,21 +53,6 @@ function ProductCard({
           imageUrl={product.imageUrl}
           isOpen={isOpen}
         />
-      </div>
-      <div className="w-32 h-32 shrink-0 bg-center bg-no-repeat bg-cover rounded-lg overflow-hidden bg-gray-100 flex items-center justify-center">
-        {isValidImageUrl(product.imageUrl) ? (
-          <Image
-            src={product.imageUrl}
-            alt={product.name}
-            width={128}
-            height={128}
-            className="w-full h-full object-cover"
-          />
-        ) : (
-          <span className="material-symbols-outlined text-[var(--color-muted)] text-3xl">
-            restaurant
-          </span>
-        )}
       </div>
     </div>
   );
@@ -111,7 +107,7 @@ export default async function MenuDigitalPage({
           <CategoryNav categories={allCategories} />
         </PublicHeader>
 
-        <main className="flex-1 pb-28">
+        <main className="flex-1 pb-44">
           <ClosedNotice tenant={tenant} />
           <DelayNotice tenant={tenant} />
           {allCategories.length === 0 ? (
@@ -131,7 +127,7 @@ export default async function MenuDigitalPage({
                     {category.name}
                   </h2>
                   {products.length > 0 ? (
-                    <div className="flex flex-col gap-4 px-4 pb-4">
+                    <div className="flex flex-col gap-3 px-4 pb-4">
                       {products.map((product) => (
                         <ProductCard key={product.id} product={product} isOpen={tenant.isOpen} />
                       ))}
