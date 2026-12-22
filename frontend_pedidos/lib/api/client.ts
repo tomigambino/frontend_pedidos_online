@@ -1,4 +1,10 @@
-export const API_URL = process.env.NEXT_PUBLIC_API_URL;
+/**
+ * Dirección de la API. En producción el navegador usa `/api`, en el mismo dominio,
+ * y el servidor de Next le habla directo por la red interna.
+ */
+export const API_URL =
+  (typeof window === 'undefined' && process.env.API_INTERNAL_URL) ||
+  process.env.NEXT_PUBLIC_API_URL;
 
 export class ApiError extends Error {
   readonly status: number;

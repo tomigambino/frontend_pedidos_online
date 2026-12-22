@@ -17,6 +17,9 @@ Variables de entorno usadas (`.env`):
 |---|---|---|
 | `NEXT_PUBLIC_API_URL` | `http://localhost:3000` | Base URL del backend (API REST) |
 | `NEXT_PUBLIC_APP_URL` | `http://localhost:3001` | Origen público del frontend (para link del menú en admin) |
+| `API_INTERNAL_URL` | `http://backend:3000` | Solo en el servidor: dirección de la API para las páginas que arma Next. Si falta, usa `NEXT_PUBLIC_API_URL` |
+
+En producción `NEXT_PUBLIC_API_URL` es `/api`, en el mismo dominio. Las dos `NEXT_PUBLIC_` quedan fijas al construir la imagen (`frontend_pedidos/Dockerfile`). El despliegue completo está en `deploy/` del repositorio del backend.
 
 ---
 
