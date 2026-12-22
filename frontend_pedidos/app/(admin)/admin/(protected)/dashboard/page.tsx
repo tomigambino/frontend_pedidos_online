@@ -1,21 +1,12 @@
-import { cookies } from 'next/headers';
-import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { RecentOrdersTable } from '@/components/admin/RecentOrdersTable';
 import { StoreStatusToggle } from '@/components/admin/StoreStatusToggle';
-import { getMe, type AdminSession } from '@/lib/api/auth';
+import { requireAdminSession } from '@/lib/admin-session';
 import { getOrdersAdmin, getStats, type StatsResponseDto } from '@/lib/api/orders';
 import { getTenantAvailability } from '@/lib/api/tenants';
 
 export default async function DashboardPage() {
-  const cookie = (await cookies()).toString();
-
-  let session: AdminSession;
-  try {
-    session = await getMe(cookie);
-  } catch {
-    redirect('/admin/login');
-  }
+  const { session, cookie } = await requireAdminSession();
 
   const [stats, availability, allOrders] = await Promise.all([
     getStats(session.tenantSlug, cookie),

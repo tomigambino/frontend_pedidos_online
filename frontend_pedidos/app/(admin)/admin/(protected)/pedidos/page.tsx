@@ -1,7 +1,5 @@
-import { cookies } from 'next/headers';
-import { redirect } from 'next/navigation';
 import { PedidosPageClient } from '@/components/admin/PedidosPageClient';
-import { getMe, type AdminSession } from '@/lib/api/auth';
+import { requireAdminSession } from '@/lib/admin-session';
 import { getOrderCounts, getOrdersFiltered, ORDERS_PAGE_SIZE } from '@/lib/api/orders';
 import { getTenantAvailability } from '@/lib/api/tenants';
 
@@ -10,15 +8,8 @@ export default async function PedidosPage({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const cookie = (await cookies()).toString();
   const { nuevo } = await searchParams;
-
-  let session: AdminSession;
-  try {
-    session = await getMe(cookie);
-  } catch {
-    redirect('/admin/login');
-  }
+  const { session, cookie } = await requireAdminSession();
 
   const [orders, counts, tenant] = await Promise.all([
     getOrdersFiltered(

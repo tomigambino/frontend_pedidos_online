@@ -1,23 +1,14 @@
-import { cookies } from 'next/headers';
-import { redirect } from 'next/navigation';
 import { AdminNav } from '@/components/admin/AdminNav';
 import { AdminSessionProvider } from '@/components/admin/AdminSessionProvider';
 import { NewOrderAlert } from '@/components/admin/NewOrderAlert';
-import { getMe } from '@/lib/api/auth';
+import { requireAdminSession } from '@/lib/admin-session';
 
 export default async function AdminProtectedLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const cookieStore = await cookies();
-
-  let session;
-  try {
-    session = await getMe(cookieStore.toString());
-  } catch {
-    redirect('/admin/login');
-  }
+  const { session } = await requireAdminSession();
 
   return (
     <AdminSessionProvider session={session}>
