@@ -152,14 +152,14 @@ export function InfoNegocioContent({
             {weekSchedule.map((day) => (
               <div
                 key={day.dayOfWeek}
-                className={`relative p-5 rounded-2xl border transition-all ${
+                className={`relative overflow-hidden p-5 rounded-2xl border transition-all ${
                   day.isToday
                     ? 'bg-white shadow-sm border-2 border-[var(--color-primary)]'
                     : 'bg-white/60 hover:bg-white border-gray-200'
                 }`}
               >
                 {day.isToday && (
-                  <div className="absolute top-0 right-0 px-2 py-1 bg-[var(--color-primary)] text-white rounded-bl-xl text-[10px] font-bold tracking-wider">
+                  <div className="absolute top-0 right-0 px-3 py-1 bg-[var(--color-primary)] text-white rounded-bl-xl text-xs font-bold tracking-wider">
                     HOY
                   </div>
                 )}
