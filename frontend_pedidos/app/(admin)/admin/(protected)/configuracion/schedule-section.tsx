@@ -225,6 +225,7 @@ export function ScheduleSection({ slug, isOpen, onToggleOpen }: ScheduleSectionP
           title="Agregar franja horaria"
           message={`¿Agregar una franja de 19:00 a 23:00 para los ${DIAS[confirmDay - 1]}? Podrás editarla después. Si el cierre es menor que la apertura, el turno termina al día siguiente.`}
           confirmLabel="Agregar"
+          tone="primary"
           onConfirm={() => handleAddSlot(confirmDay)}
           onCancel={() => setConfirmDay(null)}
         />

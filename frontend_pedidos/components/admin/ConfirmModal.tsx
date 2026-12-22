@@ -5,6 +5,8 @@ interface ConfirmModalProps {
   message: string;
   confirmLabel?: string;
   cancelLabel?: string;
+  /** 'danger' (rojo) para lo que borra o cancela; 'primary' para el resto. */
+  tone?: 'danger' | 'primary';
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -14,6 +16,7 @@ export function ConfirmModal({
   message,
   confirmLabel = 'Eliminar',
   cancelLabel = 'Cancelar',
+  tone = 'danger',
   onConfirm,
   onCancel,
 }: ConfirmModalProps) {
@@ -33,7 +36,9 @@ export function ConfirmModal({
           <button
             type="button"
             onClick={onConfirm}
-            className="flex-1 h-11 bg-red-600 rounded-lg text-sm font-semibold text-white hover:opacity-90 transition-opacity"
+            className={`flex-1 h-11 rounded-lg text-sm font-semibold hover:opacity-90 transition-opacity ${
+              tone === 'danger' ? 'bg-red-600 text-white' : 'bg-primary text-primary-foreground'
+            }`}
           >
             {confirmLabel}
           </button>
