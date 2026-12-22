@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import type { OrderResponseDto } from '@/lib/api/orders';
 import type { TenantConfigResponseDto } from '@/lib/api/tenants';
+import { useNow } from '@/hooks/useNow';
 import { OrderCard } from './OrderCard';
 
 export function PedidosGrid({
@@ -18,6 +19,7 @@ export function PedidosGrid({
   onOrderUpdated: () => void;
   onPrint: (order: OrderResponseDto) => void;
 }) {
+  const now = useNow();
   const [orders, setOrders] = useState(initialOrders);
   const [prevInitial, setPrevInitial] = useState(initialOrders);
 
@@ -45,6 +47,7 @@ export function PedidosGrid({
         <OrderCard
           key={order.id}
           order={order}
+          now={now}
           tenant={tenant}
           tenantSlug={tenantSlug}
           onUpdated={handleUpdated}

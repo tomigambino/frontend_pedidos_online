@@ -18,7 +18,7 @@ import {
   TERMINAL_STATES,
 } from '@/lib/order-labels';
 import { formatDelay, getDelay } from '@/lib/utils/delay';
-import { formatClock, formatDateTime, formatPrice } from '@/lib/utils/format';
+import { formatClock, formatDateTime, formatElapsed, formatPrice } from '@/lib/utils/format';
 import { getTotalLines } from '@/lib/utils/order-totals';
 import { formatOrderCode } from '@/lib/utils/order-code';
 import { Toast, useToast } from '@/components/admin/Toast';
@@ -28,12 +28,14 @@ import { WhatsappIcon } from '@/components/ui/WhatsappIcon';
 
 export function OrderCard({
   order,
+  now,
   tenant,
   tenantSlug,
   onUpdated,
   onPrint,
 }: {
   order: OrderResponseDto;
+  now: Date | null;
   tenant: TenantConfigResponseDto;
   tenantSlug: string;
   onUpdated: (updated: OrderResponseDto) => void;
@@ -47,6 +49,7 @@ export function OrderCard({
   const totalLines = getTotalLines(order);
   const isTerminal = TERMINAL_STATES.includes(order.status);
   const isScheduled = order.desiredDeliveryTime !== null;
+  const waiting = !isTerminal && now ? formatElapsed(order.createdAt, now) : null;
   const { toast, show } = useToast();
 
   async function handleWhatsapp() {
@@ -115,9 +118,18 @@ export function OrderCard({
           </div>
           <p className="text-sm font-medium text-muted flex items-center gap-1.5">
             <span className="material-symbols-outlined text-lg">schedule</span>
-            {isTerminal
-              ? `Finalizado ${formatDateTime(order.updatedAt)}`
-              : formatDateTime(order.createdAt)}
+            {waiting ? (
+              <span>
+                <span className="font-bold text-foreground first-letter:uppercase inline-block">
+                  {waiting.elapsed}
+                </span>{' '}
+                · {waiting.at}
+              </span>
+            ) : isTerminal ? (
+              `Finalizado ${formatDateTime(order.updatedAt)}`
+            ) : (
+              formatDateTime(order.createdAt)
+            )}
           </p>
           {order.desiredDeliveryTime && (
             <p className="mt-1 text-sm font-bold text-primary flex items-center gap-1.5">
