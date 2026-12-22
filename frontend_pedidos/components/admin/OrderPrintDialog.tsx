@@ -6,6 +6,7 @@ import Image from 'next/image';
 import type { OrderResponseDto } from '@/lib/api/orders';
 import type { TenantConfigResponseDto } from '@/lib/api/tenants';
 import { DELIVERY_LABELS, PAYMENT_LABELS } from '@/lib/order-labels';
+import { isCashAmountMissing } from '@/lib/utils/cash';
 import { formatPrice } from '@/lib/utils/format';
 import { getTotalLines } from '@/lib/utils/order-totals';
 import { formatOrderCode } from '@/lib/utils/order-code';
@@ -162,16 +163,16 @@ function Recibo({
           <span>TOTAL</span>
           <span>{formatPrice(order.total)}</span>
         </div>
-        {order.paidAt ? (
-          <p className="font-bold uppercase">Pagado</p>
-        ) : (
-          order.cashAmount !== null && (
-            <div className="flex justify-between gap-2">
-              <span>Paga con {formatPrice(order.cashAmount)}</span>
-              <span>Vuelto {formatPrice(order.cashAmount - order.total)}</span>
-            </div>
-          )
+        {order.paidAt && <p className="font-bold uppercase">Pagado</p>}
+        {order.cashAmount !== null && (
+          <div className="flex justify-between gap-2">
+            <span>
+              {order.paidAt ? 'Pagó' : 'Paga'} con {formatPrice(order.cashAmount)}
+            </span>
+            <span>Vuelto {formatPrice(order.cashAmount - order.total)}</span>
+          </div>
         )}
+        {isCashAmountMissing(order) && <p>No indicó con cuánto paga</p>}
       </div>
 
       {order.notes && (

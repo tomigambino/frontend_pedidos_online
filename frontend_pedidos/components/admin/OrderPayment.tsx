@@ -1,5 +1,6 @@
 import type { OrderResponseDto } from '@/lib/api/orders';
 import { PAYMENT_LABELS } from '@/lib/order-labels';
+import { isCashAmountMissing } from '@/lib/utils/cash';
 import { formatDateTime, formatPrice } from '@/lib/utils/format';
 
 /** Cómo paga el cliente, el vuelto y si ya está cobrado. */
@@ -22,17 +23,19 @@ export function OrderPayment({
           <span className="material-symbols-outlined text-lg text-muted">payments</span>
           {PAYMENT_LABELS[order.paymentMethod]}
         </p>
-        {isPaid ? (
+        {order.cashAmount !== null && (
+          <p className="text-muted">
+            {isPaid ? 'Pagó' : 'Paga'} con {formatPrice(order.cashAmount)} ·{' '}
+            <span className="whitespace-nowrap text-base font-bold text-foreground">
+              Vuelto {formatPrice(order.cashAmount - order.total)}
+            </span>
+          </p>
+        )}
+        {canCharge && isCashAmountMissing(order) && (
+          <p className="text-muted">No indicó con cuánto paga</p>
+        )}
+        {isPaid && (
           <p className="text-status-open font-medium">Cobrado {formatDateTime(order.paidAt!)}</p>
-        ) : (
-          order.cashAmount !== null && (
-            <p className="text-muted">
-              Paga con {formatPrice(order.cashAmount)} · Vuelto{' '}
-              <span className="font-bold text-foreground">
-                {formatPrice(order.cashAmount - order.total)}
-              </span>
-            </p>
-          )
         )}
       </div>
       {(isPaid || canCharge) && (

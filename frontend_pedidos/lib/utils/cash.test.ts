@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getCashError, parseCashAmount } from './cash';
+import { getCashError, parseCashAmount, isCashAmountMissing } from './cash';
 
 describe('con cuánto paga', () => {
   it('lee el importe con o sin puntos', () => {
@@ -12,5 +12,16 @@ describe('con cuánto paga', () => {
     expect(getCashError(null, 1500)).toBeNull();
     expect(getCashError(1500, 1500)).toBeNull();
     expect(getCashError(1000, 1500)).not.toBeNull();
+  });
+});
+
+describe('isCashAmountMissing', () => {
+  const order = { paymentMethod: 'EFECTIVO', paidAt: null, cashAmount: null } as const;
+
+  it('avisa solo en efectivo, sin cobrar y sin importe', () => {
+    expect(isCashAmountMissing(order)).toBe(true);
+    expect(isCashAmountMissing({ ...order, cashAmount: 10000 })).toBe(false);
+    expect(isCashAmountMissing({ ...order, paidAt: '2026-12-21T23:00:00Z' })).toBe(false);
+    expect(isCashAmountMissing({ ...order, paymentMethod: 'TRANSFERENCIA' })).toBe(false);
   });
 });

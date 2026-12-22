@@ -147,7 +147,7 @@ Archivos: `app/(admin)/admin/(protected)/pedidos/page.tsx` + `components/admin/P
 
 - **Actualización**: la lista se refresca sola con la pestaña visible, y en el momento cuando entra un pedido (evento `pedidos:nuevos`).
 - **Aviso de pedido nuevo** (`NewOrderAlert` y `hooks/useNewOrderAlert.ts`): está en el layout del panel, así que funciona en todas las pantallas. Consulta los pendientes cada 15 s con un Web Worker, que sigue andando con la pestaña tapada. Suena y muestra una notificación; el sonido se repite hasta que alguien toca la página (corta en todas las pestañas del navegador) o la notificación, o hasta que esos pedidos dejan de estar pendientes. Los pedidos ya avisados se guardan en `alerted_orders_<slug>`. No avisa por los que carga el propio local. Hace falta el panel abierto y el dispositivo encendido; en Android Chrome suena, pero no muestra la notificación.
-- **Cobro**: `OrderPayment` marca el pedido como cobrado o lo deshace, y muestra con cuánto paga y el vuelto.
+- **Cobro**: `OrderPayment` marca el pedido como cobrado o lo deshace, y muestra con cuánto paga y el vuelto, también después de cobrado. Si es en efectivo y el cliente no lo completó, lo avisa (`isCashAmountMissing`). El recibo impreso muestra lo mismo.
 - **Demora**: `OrderEstimate` ajusta la demora al confirmar y la hora estimada después (−10, +10, +20).
 - **Filtros**: búsqueda por texto, rango de fechas (`dateFrom`/`dateTo`), estado (select). "Hoy" pide la jornada en curso (`jornada=actual`), no el día calendario.
 - **Paginación**: 30 pedidos por página (`ORDERS_PAGE_SIZE`), con `components/admin/Pagination.tsx`. Los controles aparecen solo si hay más de una página. El polling conserva la página; cambiar un filtro vuelve a la primera.
