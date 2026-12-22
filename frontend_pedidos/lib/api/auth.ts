@@ -57,6 +57,20 @@ export function changePassword(dto: ChangePasswordDto) {
   });
 }
 
+export interface ResetPasswordDto {
+  /** Código que viene en el enlace, después del `#`. */
+  token: string;
+  newPassword: string;
+}
+
+/** Elige una contraseña nueva con un enlace de un solo uso, sin sesión. */
+export function resetPassword(dto: ResetPasswordDto) {
+  return apiClient<void>('/auth/reset-password', {
+    method: 'POST',
+    body: JSON.stringify(dto),
+  });
+}
+
 /** Cierra la sesión en todos los dispositivos donde esté abierta. */
 export function logoutAll() {
   return apiClient<void>('/auth/logout-all', { method: 'POST' });

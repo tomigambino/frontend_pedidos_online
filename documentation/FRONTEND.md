@@ -60,6 +60,7 @@ app/
 | `/[tenant]/info` | Modal con info del negocio (dir., horarios, WhatsApp) |
 | `/[tenant]/pedido/[uuid]` | Seguimiento en tiempo real (EventSource) + stepper 4 pasos |
 | `/admin/login` | Login admin → setea cookie HttpOnly, redirect a `/admin/dashboard` |
+| `/admin/restablecer#<código>` | Elegir una contraseña nueva con un enlace de un solo uso, sin sesión |
 | `/admin/dashboard` | Métricas del día, pedidos activos (separa los de jornadas anteriores) y estado del local. Se actualiza cuando entra un pedido |
 | `/admin/menu` | CRUD categorías y productos (modales) |
 | `/admin/pedidos` | Lista con actualización automática, filtros, contadores por estado, acciones |
@@ -74,6 +75,7 @@ app/
 - `lib/api/client.ts`: todas las llamadas usan `credentials: 'include'` para enviar la cookie automáticamente.
 - `app/(admin)/admin/(protected)/layout.tsx`: Server Component que usa `requireAdminSession()` (`lib/admin-session.ts`), que lee la cookie del request y llama `getMe`. Con un 401 → `redirect('/admin/login')`. Cualquier otra falla muestra `AdminError`, con un botón para reintentar (`error.tsx` en `admin/` y en `(protected)/`).
 - `AdminSessionProvider` (client) expone `AdminSession` (email, tenantSlug, tenantName) vía contexto a todo el panel admin.
+- `ResetPasswordForm` (`/admin/restablecer`): lee el código después del `#` del enlace, para que no llegue a los registros del servidor. Comparte `PasswordField` y `lib/utils/password.ts` con `ChangePasswordModal`.
 - `AccountMenu` (encabezado del panel): cambiar la contraseña (`ChangePasswordModal`), que cierra las demás sesiones, y cerrar sesión en este dispositivo o en todos. Al salir se recarga la página, para no dejar datos en memoria.
 
 ---

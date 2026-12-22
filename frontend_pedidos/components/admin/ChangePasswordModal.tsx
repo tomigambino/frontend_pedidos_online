@@ -1,10 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import { PasswordField, ShowPasswordsCheckbox } from '@/components/admin/PasswordField';
 import { changePassword } from '@/lib/api/auth';
-
-const MIN_LENGTH = 8;
-const MAX_LENGTH = 72;
+import { newPasswordError, PASSWORD_HINT } from '@/lib/utils/password';
 
 interface ChangePasswordModalProps {
   email: string;
@@ -23,17 +22,11 @@ export function ChangePasswordModal({ email, onClose, onSaved }: ChangePasswordM
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (saving) return;
-    if (next.length < MIN_LENGTH) {
-      setError(`La contraseña nueva tiene que tener al menos ${MIN_LENGTH} caracteres`);
-      return;
-    }
-    if (next !== repeated) {
-      setError('Las contraseñas nuevas no coinciden');
-      return;
-    }
+    const invalid = newPasswordError(next, repeated);
+    setError(invalid);
+    if (invalid) return;
 
     setSaving(true);
-    setError(null);
     try {
       await changePassword({ currentPassword: current, newPassword: next });
       onSaved();
@@ -42,31 +35,6 @@ export function ChangePasswordModal({ email, onClose, onSaved }: ChangePasswordM
       setSaving(false);
     }
   }
-
-  const fields = [
-    {
-      id: 'current-password',
-      label: 'Contraseña actual',
-      value: current,
-      onChange: setCurrent,
-      autoComplete: 'current-password',
-    },
-    {
-      id: 'new-password',
-      label: 'Contraseña nueva',
-      value: next,
-      onChange: setNext,
-      autoComplete: 'new-password',
-      hint: `Al menos ${MIN_LENGTH} caracteres`,
-    },
-    {
-      id: 'repeat-password',
-      label: 'Repetir la contraseña nueva',
-      value: repeated,
-      onChange: setRepeated,
-      autoComplete: 'new-password',
-    },
-  ];
 
   return (
     <div
@@ -102,39 +70,32 @@ export function ChangePasswordModal({ email, onClose, onSaved }: ChangePasswordM
           {/* Para que el navegador sepa de qué cuenta es la contraseña que guarda. */}
           <input type="text" autoComplete="username" value={email} readOnly hidden />
 
-          {fields.map(({ id, label, value, onChange, autoComplete, hint }) => (
-            <div key={id} className="space-y-2">
-              <label className="block text-sm font-semibold text-muted" htmlFor={id}>
-                {label}
-              </label>
-              <input
-                id={id}
-                type={visible ? 'text' : 'password'}
-                value={value}
-                onChange={(event) => onChange(event.target.value)}
-                autoComplete={autoComplete}
-                maxLength={autoComplete === 'new-password' ? MAX_LENGTH : undefined}
-                aria-describedby={hint ? `${id}-hint` : undefined}
-                required
-                className="w-full h-11 px-4 bg-white border border-black/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-foreground"
-              />
-              {hint && (
-                <p id={`${id}-hint`} className="text-xs text-muted">
-                  {hint}
-                </p>
-              )}
-            </div>
-          ))}
-
-          <label className="flex items-center gap-3 text-sm text-foreground">
-            <input
-              type="checkbox"
-              checked={visible}
-              onChange={(event) => setVisible(event.target.checked)}
-              className="w-5 h-5 accent-primary"
-            />
-            Mostrar contraseñas
-          </label>
+          <PasswordField
+            id="current-password"
+            label="Contraseña actual"
+            value={current}
+            onChange={setCurrent}
+            visible={visible}
+            autoComplete="current-password"
+          />
+          <PasswordField
+            id="new-password"
+            label="Contraseña nueva"
+            value={next}
+            onChange={setNext}
+            visible={visible}
+            autoComplete="new-password"
+            hint={PASSWORD_HINT}
+          />
+          <PasswordField
+            id="repeat-password"
+            label="Repetir la contraseña nueva"
+            value={repeated}
+            onChange={setRepeated}
+            visible={visible}
+            autoComplete="new-password"
+          />
+          <ShowPasswordsCheckbox checked={visible} onChange={setVisible} />
 
           <p className="text-sm text-muted">
             Se va a cerrar la sesión en los demás dispositivos. En este vas a seguir adentro.
