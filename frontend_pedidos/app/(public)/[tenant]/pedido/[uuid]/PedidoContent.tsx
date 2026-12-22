@@ -105,6 +105,7 @@ export function PedidoContent({
     `¡Hola! Quisiera consultar sobre mi pedido ${formatOrderCode(initialOrder)} (${tenant.name}).`,
   );
 
+  const isDelivery = initialOrder.deliveryType === 'ENVIO_DOMICILIO';
   const statusInfo = STATUS_INFO[status] ?? { title: 'Estado actual', description: '' };
 
   return (
@@ -170,7 +171,7 @@ export function PedidoContent({
                         )}
                       </div>
                       <span
-                        className={`text-[10px] font-semibold text-center leading-tight ${
+                        className={`text-xs font-semibold text-center leading-tight ${
                           isActive
                             ? 'text-[var(--color-primary)]'
                             : isCompleted
@@ -194,7 +195,7 @@ export function PedidoContent({
                     <span className="material-symbols-outlined text-[var(--color-primary)]" aria-hidden="true">
                       schedule
                     </span>
-                    {initialOrder.deliveryType === 'ENVIO_DOMICILIO' ? 'Llega' : 'Listo'} aprox.{' '}
+                    {isDelivery ? 'Llega' : 'Listo'} aprox.{' '}
                     {formatClock(estimatedReadyAt)}
                   </p>
                 )}
@@ -208,62 +209,63 @@ export function PedidoContent({
           </section>
         )}
 
-        <div className="flex gap-4 mb-4">
-          <div className="flex-1 bg-white rounded-xl p-4 shadow-[0px_4px_20px_rgba(0,0,0,0.05)] border border-gray-50">
-            <p className="text-[10px] font-semibold text-[var(--color-muted)] tracking-widest mb-1">
-              SEGUIMIENTO
+        <div className="mb-4 overflow-hidden rounded-xl border border-gray-50 bg-white shadow-[0px_4px_20px_rgba(0,0,0,0.05)]">
+          <div className="p-4">
+            <p className="text-xl font-bold leading-tight text-[var(--color-foreground)]">
+              Pedido {formatOrderCode(initialOrder)}
             </p>
-            <div className="flex items-center justify-between">
-              <p className="text-[var(--color-foreground)] font-bold text-lg">
-                {formatOrderCode(initialOrder)}
-              </p>
-              <button
-                onClick={handleCopy}
-                aria-label="Copiar link de seguimiento"
-                className="p-2 hover:bg-gray-50 rounded-full transition-colors"
-              >
-                <span className="material-symbols-outlined text-[var(--color-primary)]" aria-hidden="true">
-                  content_copy
-                </span>
-              </button>
-            </div>
-          </div>
-          <div className="flex-1 bg-white rounded-xl p-4 shadow-[0px_4px_20px_rgba(0,0,0,0.05)] border border-gray-50">
-            <p className="text-[10px] font-semibold text-[var(--color-muted)] tracking-widest mb-1">
-              CLIENTE
-            </p>
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-full bg-[var(--color-primary)]/10 flex items-center justify-center shrink-0">
-                <span className="material-symbols-outlined text-[var(--color-primary)] text-sm">
-                  person
-                </span>
-              </div>
-              <p className="text-[var(--color-foreground)] font-semibold text-sm truncate">
+            <p className="mt-1 text-base break-words text-[var(--color-muted)]">
+              A nombre de{' '}
+              <span className="font-bold text-[var(--color-foreground)]">
                 {initialOrder.customer.name}
-              </p>
-            </div>
+              </span>
+            </p>
           </div>
+          <button
+            onClick={handleCopy}
+            className="flex w-full items-center gap-3 border-t border-gray-100 px-4 py-3 text-left transition-colors hover:bg-gray-50 active:bg-gray-100"
+          >
+            <span className="material-symbols-outlined shrink-0 text-[var(--color-primary)]" aria-hidden="true">
+              link
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-bold text-[var(--color-primary)]">
+                Copiar el link de este pedido
+              </span>
+              <span className="block text-xs text-[var(--color-muted)]">
+                Guardalo para seguir el estado
+              </span>
+            </span>
+            <span className="material-symbols-outlined shrink-0 text-[20px] text-[var(--color-primary)]" aria-hidden="true">
+              content_copy
+            </span>
+          </button>
         </div>
 
         <div className="bg-white rounded-xl p-4 shadow-[0px_4px_20px_rgba(0,0,0,0.05)] border border-gray-50 mb-4">
-          <p className="text-[10px] font-semibold text-[var(--color-muted)] tracking-widest mb-2">
-            {initialOrder.deliveryType === 'ENVIO_DOMICILIO' ? 'DIRECCIÓN DE ENTREGA' : 'RETIRO EN LOCAL'}
+          <p className="text-xs font-semibold text-[var(--color-muted)] mb-2">
+            {isDelivery ? 'Dirección de entrega' : 'Retiro en el local'}
           </p>
-          <div className="flex items-start gap-3">
+          <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-[var(--color-primary)]/10 flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-[var(--color-primary)]">
+              <span className="material-symbols-outlined text-[var(--color-primary)]" aria-hidden="true">
                 location_on
               </span>
             </div>
-            <div>
-              <p className="text-[var(--color-foreground)] text-sm">
-                {initialOrder.deliveryType === 'ENVIO_DOMICILIO'
+            <div className="min-w-0">
+              <p className="text-[var(--color-foreground)] text-sm break-words">
+                {isDelivery
                   ? initialOrder.delivery?.address ?? 'Dirección no especificada'
                   : `Retirás en ${tenant.address || 'el local'}`}
               </p>
               {initialOrder.delivery?.notes && (
-                <p className="text-xs text-[var(--color-muted)] mt-0.5">
+                <p className="text-xs text-[var(--color-muted)] mt-0.5 break-words">
                   {initialOrder.delivery.notes}
+                </p>
+              )}
+              {!isDelivery && scheduleLabel && (
+                <p className="text-xs text-[var(--color-muted)] mt-0.5">
+                  Horario de atención: {scheduleLabel}
                 </p>
               )}
             </div>
@@ -276,29 +278,22 @@ export function PedidoContent({
               <h3 className="text-[var(--color-foreground)] font-bold text-base">
                 Resumen del Pedido
               </h3>
-              <span className="bg-[var(--color-primary)]/10 text-[var(--color-primary)] text-[10px] font-bold px-2 py-0.5 rounded-full">
-                {initialOrder.items.length} {initialOrder.items.length === 1 ? 'ITEM' : 'ITEMS'}
+              <span className="bg-[var(--color-primary)]/10 text-[var(--color-primary)] text-xs font-bold px-2 py-0.5 rounded-full">
+                {initialOrder.items.length} {initialOrder.items.length === 1 ? 'producto' : 'productos'}
               </span>
             </div>
             <div className="p-4 space-y-4">
               {initialOrder.items.map((item) => (
-                <div key={item.id} className="flex justify-between items-start">
-                  <div className="flex gap-3">
-                    <div className="w-12 h-12 rounded-lg bg-gray-100 flex items-center justify-center shrink-0">
-                      <span className="material-symbols-outlined text-[var(--color-muted)] text-xl">
-                        restaurant
-                      </span>
-                    </div>
-                    <div>
-                      <p className="text-[var(--color-foreground)] text-sm font-semibold">
-                        {item.quantity}x {item.name}
-                      </p>
-                      <p className="text-xs text-[var(--color-muted)]">
-                        {formatPrice(item.price)} c/u
-                      </p>
-                    </div>
+                <div key={item.id} className="flex justify-between items-start gap-3">
+                  <div className="min-w-0">
+                    <p className="text-[var(--color-foreground)] text-sm font-semibold break-words">
+                      {item.quantity}x {item.name}
+                    </p>
+                    <p className="text-xs text-[var(--color-muted)]">
+                      {formatPrice(item.price)} c/u
+                    </p>
                   </div>
-                  <span className="text-[var(--color-foreground)] text-sm font-bold">
+                  <span className="shrink-0 text-[var(--color-foreground)] text-sm font-bold">
                     {formatPrice(item.price * item.quantity)}
                   </span>
                 </div>
@@ -327,48 +322,50 @@ export function PedidoContent({
           </div>
         </section>
 
-        <section className="mb-6">
-          <div className="bg-white rounded-xl p-5 shadow-[0px_4px_20px_rgba(0,0,0,0.05)] border border-gray-50">
-            <h3 className="text-[var(--color-foreground)] font-bold text-base mb-4">
-              Información del Negocio
-            </h3>
-            {tenant.address && (
-              <div className="flex items-start gap-4 mb-4">
-                <div className="w-10 h-10 rounded-full bg-[var(--color-primary)]/10 flex items-center justify-center shrink-0">
-                  <span className="material-symbols-outlined text-[var(--color-primary)]">
-                    location_on
-                  </span>
+        {isDelivery && (tenant.address || scheduleLabel) && (
+          <section className="mb-6">
+            <div className="bg-white rounded-xl p-5 shadow-[0px_4px_20px_rgba(0,0,0,0.05)] border border-gray-50">
+              <h3 className="text-[var(--color-foreground)] font-bold text-base mb-4">
+                Información del Negocio
+              </h3>
+              {tenant.address && (
+                <div className="flex items-start gap-4 mb-4">
+                  <div className="w-10 h-10 rounded-full bg-[var(--color-primary)]/10 flex items-center justify-center shrink-0">
+                    <span className="material-symbols-outlined text-[var(--color-primary)]">
+                      location_on
+                    </span>
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold text-[var(--color-muted)]">
+                      Dirección del local
+                    </p>
+                    <p className="text-[var(--color-foreground)] text-sm">{tenant.address}</p>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-[10px] font-semibold text-[var(--color-muted)] tracking-widest">
-                    DIRECCIÓN DEL LOCAL
-                  </p>
-                  <p className="text-[var(--color-foreground)] text-sm">{tenant.address}</p>
+              )}
+              {scheduleLabel && (
+                <div className="flex items-start gap-4">
+                  <div className="w-10 h-10 rounded-full bg-[var(--color-primary)]/10 flex items-center justify-center shrink-0">
+                    <span className="material-symbols-outlined text-[var(--color-primary)]">
+                      schedule
+                    </span>
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold text-[var(--color-muted)]">
+                      Horario de atención
+                    </p>
+                    <p className="text-[var(--color-foreground)] text-sm">{scheduleLabel}</p>
+                  </div>
                 </div>
-              </div>
-            )}
-            {scheduleLabel && (
-              <div className="flex items-start gap-4">
-                <div className="w-10 h-10 rounded-full bg-[var(--color-primary)]/10 flex items-center justify-center shrink-0">
-                  <span className="material-symbols-outlined text-[var(--color-primary)]">
-                    schedule
-                  </span>
-                </div>
-                <div>
-                  <p className="text-[10px] font-semibold text-[var(--color-muted)] tracking-widest">
-                    HORARIO DE ATENCIÓN
-                  </p>
-                  <p className="text-[var(--color-foreground)] text-sm">{scheduleLabel}</p>
-                </div>
-              </div>
-            )}
-          </div>
-        </section>
+              )}
+            </div>
+          </section>
+        )}
       </main>
 
       {showCopied && (
-        <div className="fixed top-20 left-1/2 z-50 bg-gray-900 text-white text-sm font-medium px-5 py-3 rounded-xl shadow-lg toast-fade">
-          Seguimiento copiado correctamente
+        <div className="fixed top-20 left-1/2 z-50 bg-gray-900 text-white text-sm font-medium px-5 py-3 rounded-xl shadow-lg whitespace-nowrap toast-fade">
+          Link del pedido copiado
         </div>
       )}
 
