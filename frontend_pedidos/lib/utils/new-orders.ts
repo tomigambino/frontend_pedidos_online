@@ -13,3 +13,9 @@ export function findNewOrders<T extends Pick<OrderResponseDto, 'id' | 'origin'>>
   const alerted = new Set(alertedIds);
   return pending.filter((order) => order.origin === 'WEB' && !alerted.has(order.id));
 }
+
+/** De los pedidos por los que está sonando, los que siguen sin atender. */
+export function keepPending(ids: string[], pending: Pick<OrderResponseDto, 'id'>[]): string[] {
+  const pendingIds = new Set(pending.map((order) => order.id));
+  return ids.filter((id) => pendingIds.has(id));
+}

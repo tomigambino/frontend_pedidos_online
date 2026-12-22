@@ -8,7 +8,7 @@ import { DELIVERY_LABELS } from '@/lib/order-labels';
 import { enableAlertSound, playAlertSound } from '@/lib/utils/alert-sound';
 import { startBackgroundInterval } from '@/lib/utils/background-interval';
 import { formatPrice } from '@/lib/utils/format';
-import { findNewOrders } from '@/lib/utils/new-orders';
+import { findNewOrders, keepPending } from '@/lib/utils/new-orders';
 import { formatOrderCode } from '@/lib/utils/order-code';
 
 const CHECK_INTERVAL_MS = 15_000;
@@ -34,15 +34,36 @@ function canNotify(): boolean {
 
 /**
  * Avisa los pedidos nuevos en cualquier pantalla del panel, también con la
- * pestaña en segundo plano. El sonido se repite hasta que alguien toca la página.
+ * pestaña en segundo plano. El sonido se repite hasta que alguien toca la página o
+ * la notificación, o hasta que el pedido se atiende desde otro lado.
  */
 export function useNewOrderAlert(tenantSlug: string) {
   const router = useRouter();
-  const unattended = useRef(false);
+  // Pedidos por los que está sonando.
+  const unattended = useRef<string[]>([]);
+  const channel = useRef<BroadcastChannel | null>(null);
   // null hasta leer el navegador, para no mostrar el aviso de más al cargar.
   const [soundEnabled, setSoundEnabled] = useState<boolean | null>(null);
   const [permission, setPermission] = useState<NotificationPermission | null>(null);
   const [connection, setConnection] = useState<AlertConnection>('ok');
+
+  /** Corta el sonido en todas las pestañas del navegador. */
+  const attend = useCallback(() => {
+    unattended.current = [];
+    channel.current?.postMessage('atendido');
+  }, []);
+
+  useEffect(() => {
+    const current = new BroadcastChannel(`avisos_${tenantSlug}`);
+    current.onmessage = () => {
+      unattended.current = [];
+    };
+    channel.current = current;
+    return () => {
+      channel.current = null;
+      current.close();
+    };
+  }, [tenantSlug]);
 
   const notify = useCallback(
     (order: OrderResponseDto) => {
@@ -54,6 +75,7 @@ export function useNewOrderAlert(tenantSlug: string) {
           icon: '/logo.webp',
         });
         notification.onclick = () => {
+          attend();
           window.focus();
           router.push('/admin/pedidos');
           notification.close();
@@ -62,7 +84,7 @@ export function useNewOrderAlert(tenantSlug: string) {
         // Chrome en Android no permite este tipo de notificación: queda el sonido.
       }
     },
-    [router],
+    [router, attend],
   );
 
   useEffect(() => {
@@ -87,19 +109,21 @@ export function useNewOrderAlert(tenantSlug: string) {
 
         const fresh = findNewOrders(pending, readAlertedIds(storageKey));
         localStorage.setItem(storageKey, JSON.stringify(pending.map((o) => o.id)));
+        unattended.current = keepPending(
+          [...unattended.current, ...fresh.map((o) => o.id)],
+          pending,
+        );
         if (fresh.length > 0) {
-          unattended.current = true;
           fresh.forEach(notify);
           window.dispatchEvent(new Event(NEW_ORDERS_EVENT));
         }
-        if (pending.length === 0) unattended.current = false;
       } catch (error) {
         if (stopped) return;
         failures += 1;
         if (error instanceof ApiError && error.status === 401) setConnection('signed-out');
         else if (failures >= FAILURES_TO_WARN) setConnection('offline');
       }
-      if (unattended.current) playAlertSound();
+      if (unattended.current.length > 0) playAlertSound();
     }
 
     void check();
@@ -113,7 +137,7 @@ export function useNewOrderAlert(tenantSlug: string) {
   useEffect(() => {
     let stopped = false;
     async function handleInteraction() {
-      unattended.current = false;
+      attend();
       const enabled = await enableAlertSound();
       if (!stopped) setSoundEnabled(enabled);
     }
@@ -136,7 +160,7 @@ export function useNewOrderAlert(tenantSlug: string) {
       window.removeEventListener('pointerdown', handleInteraction);
       window.removeEventListener('keydown', handleInteraction);
     };
-  }, []);
+  }, [attend]);
 
   async function activate() {
     setSoundEnabled(await enableAlertSound());
