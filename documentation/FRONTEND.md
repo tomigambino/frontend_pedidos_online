@@ -60,7 +60,7 @@ app/
 | `/[tenant]/info` | Modal con info del negocio (dir., horarios, WhatsApp) |
 | `/[tenant]/pedido/[uuid]` | Seguimiento en tiempo real (EventSource) + stepper 4 pasos |
 | `/admin/login` | Login admin → setea cookie HttpOnly, redirect a `/admin/dashboard` |
-| `/admin/dashboard` | Métricas del día, pedidos activos, toggle abrir/cerrar local |
+| `/admin/dashboard` | Métricas del día, pedidos activos (separa los de jornadas anteriores) y estado del local. Se actualiza cuando entra un pedido |
 | `/admin/menu` | CRUD categorías y productos (modales) |
 | `/admin/pedidos` | Lista con actualización automática, filtros, contadores por estado, acciones |
 | `/admin/configuracion` | 7 secciones editables por sección (ver §9) |
