@@ -11,6 +11,7 @@ import {
   type UpdateTenantDto,
 } from '@/lib/api/tenants';
 import { Toast, useToast } from '@/components/admin/Toast';
+import { ConfirmModal } from '@/components/admin/ConfirmModal';
 import { IncompleteConfigBanner } from '@/components/admin/incomplete-config-banner';
 import { ScheduleSection } from './schedule-section';
 import { ExceptionsSection } from './exceptions-section';
@@ -91,6 +92,8 @@ export function ConfigManager() {
   const [config, setConfig] = useState<TenantConfigResponseDto | null>(null);
   const [form, setForm] = useState<Partial<UpdateTenantDto>>({});
   const [editingSection, setEditingSection] = useState<SectionKey | null>(null);
+  // Sección que se quiso abrir con cambios sin guardar en la actual.
+  const [pendingSection, setPendingSection] = useState<SectionKey | null>(null);
   const [saving, setSaving] = useState(false);
   const [activeSection, setActiveSection] = useState('general');
   const [logoFile, setLogoFile] = useState<File | null>(null);
@@ -186,8 +189,8 @@ export function ConfigManager() {
     setBannerMarkedForDeletion(true);
   }
 
-  async function handleSave(): Promise<boolean> {
-    if (bankPartial) {
+  async function handleSave(sectionKey: SectionKey): Promise<boolean> {
+    if (sectionKey === 'banking' && bankPartial) {
       show('Completá los 4 datos bancarios o dejalos todos vacíos.', 'error');
       return false;
     }
@@ -197,7 +200,11 @@ export function ConfigManager() {
       if (logoMarkedForDeletion && !logoFile) await deleteTenantLogo(tenantSlug);
       if (bannerMarkedForDeletion && !bannerFile) await deleteTenantBanner(tenantSlug);
 
-      const result = await updateTenant(tenantSlug, form, { logo: logoFile, banner: bannerFile });
+      // Solo la sección editada: el resto pudo cambiar en otro dispositivo.
+      const values = Object.fromEntries(
+        SECTION_FIELDS[sectionKey].map((field) => [field, form[field]]),
+      ) as Partial<UpdateTenantDto>;
+      const result = await updateTenant(tenantSlug, values, { logo: logoFile, banner: bannerFile });
       setConfig(result);
       setForm(toForm(result));
       if (logoFile) { setLogoFile(null); setLogoPreview(null); }
@@ -215,8 +222,32 @@ export function ConfigManager() {
   }
 
   async function handleConfirmSection() {
-    const ok = await handleSave();
+    if (!editingSection) return;
+    const ok = await handleSave(editingSection);
     if (ok) setEditingSection(null);
+  }
+
+  function hasUnsavedChanges(sectionKey: SectionKey): boolean {
+    if (!config) return false;
+    if (sectionKey === 'appearance' && (logoFile || bannerFile)) return true;
+    const original = toForm(config);
+    return SECTION_FIELDS[sectionKey].some(
+      (field) => (form[field] ?? '') !== (original[field] ?? ''),
+    );
+  }
+
+  function handleEditSection(next: SectionKey) {
+    if (editingSection && hasUnsavedChanges(editingSection)) {
+      setPendingSection(next);
+      return;
+    }
+    setEditingSection(next);
+  }
+
+  function discardAndEdit(next: SectionKey) {
+    if (editingSection) handleCancelSection(editingSection);
+    setPendingSection(null);
+    setEditingSection(next);
   }
 
   function handleCancelSection(sectionKey: SectionKey) {
@@ -313,7 +344,7 @@ export function ConfigManager() {
             editing={editingSection === 'general'}
             sectionKey="general"
             editingSection={editingSection}
-            onEdit={() => setEditingSection('general')}
+            onEdit={() => handleEditSection('general')}
             onCancel={() => handleCancelSection('general')}
             onConfirm={handleConfirmSection}
             saving={saving}
@@ -325,7 +356,7 @@ export function ConfigManager() {
             editing={editingSection === 'appearance'}
             sectionKey="appearance"
             editingSection={editingSection}
-            onEdit={() => setEditingSection('appearance')}
+            onEdit={() => handleEditSection('appearance')}
             onCancel={() => handleCancelSection('appearance')}
             onConfirm={handleConfirmSection}
             saving={saving}
@@ -346,7 +377,7 @@ export function ConfigManager() {
             editing={editingSection === 'banking'}
             sectionKey="banking"
             editingSection={editingSection}
-            onEdit={() => setEditingSection('banking')}
+            onEdit={() => handleEditSection('banking')}
             onCancel={() => handleCancelSection('banking')}
             onConfirm={handleConfirmSection}
             saving={saving}
@@ -358,7 +389,7 @@ export function ConfigManager() {
             editing={editingSection === 'delivery'}
             sectionKey="delivery"
             editingSection={editingSection}
-            onEdit={() => setEditingSection('delivery')}
+            onEdit={() => handleEditSection('delivery')}
             onCancel={() => handleCancelSection('delivery')}
             onConfirm={handleConfirmSection}
             saving={saving}
@@ -378,6 +409,17 @@ export function ConfigManager() {
           </section>
         </div>
       </div>
+
+      {pendingSection && (
+        <ConfirmModal
+          title="Cambios sin guardar"
+          message="Si editás otra sección, se pierden los cambios que no guardaste."
+          confirmLabel="Descartar"
+          cancelLabel="Seguir editando"
+          onConfirm={() => discardAndEdit(pendingSection)}
+          onCancel={() => setPendingSection(null)}
+        />
+      )}
 
       <Toast toast={toast} />
     </div>
