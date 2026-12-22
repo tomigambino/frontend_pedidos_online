@@ -142,7 +142,7 @@ export default function LoginAdminPage() {
 
           <div className="flex flex-col items-center gap-4">
             <p className="text-base text-muted">
-              ¿No tienes una cuenta de administrador?{' '}
+              ¿No tenés una cuenta de administrador?{' '}
               <a href="#" className="text-primary font-semibold hover:underline">
                 Solicitar acceso
               </a>

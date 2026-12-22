@@ -227,7 +227,7 @@ export default function RegisterForm() {
 
           <div className="flex flex-col items-center gap-4">
             <p className="text-base text-muted">
-              ¿Ya tienes una cuenta de administrador?{' '}
+              ¿Ya tenés una cuenta de administrador?{' '}
               <Link
                 href="/admin/login"
                 className="text-primary font-semibold hover:underline"
