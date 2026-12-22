@@ -28,12 +28,15 @@ function TimeInput({
   onCommit,
 }: {
   value: string;
-  onCommit: (v: string) => void;
+  /** Devuelve false si no se pudo guardar. */
+  onCommit: (v: string) => Promise<boolean>;
 }) {
   const [local, setLocal] = useState(value);
 
-  function commit() {
-    if (local !== value && local) onCommit(local);
+  async function commit() {
+    if (local === value) return;
+    // Vacío o rechazado: se vuelve a la hora que está guardada.
+    if (!local || !(await onCommit(local))) setLocal(value);
   }
 
   return (
@@ -61,6 +64,7 @@ export function ScheduleSection({ slug, isOpen, onToggleOpen }: ScheduleSectionP
   const [slots, setSlots] = useState<RegularScheduleDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [confirmDay, setConfirmDay] = useState<number | null>(null);
+  const [slotToDelete, setSlotToDelete] = useState<RegularScheduleDto | null>(null);
 
   const loadSlots = useCallback(async () => {
     try {
@@ -99,12 +103,18 @@ export function ScheduleSection({ slug, isOpen, onToggleOpen }: ScheduleSectionP
     }
   }
 
-  async function handleUpdateSlot(id: string, dto: Partial<CreateScheduleDto>) {
+  async function handleUpdateSlot(
+    id: string,
+    dto: Partial<CreateScheduleDto>,
+  ): Promise<boolean> {
     try {
       const updated = await updateScheduleSlot(slug, id, dto);
       setSlots((prev) => prev.map((s) => (s.id === id ? updated : s)));
+      show('Horario guardado');
+      return true;
     } catch (err) {
       show(errorMessage(err, 'No se pudo actualizar el horario'), 'error');
+      return false;
     }
   }
 
@@ -112,8 +122,11 @@ export function ScheduleSection({ slug, isOpen, onToggleOpen }: ScheduleSectionP
     try {
       await deleteScheduleSlot(slug, id);
       setSlots((prev) => prev.filter((s) => s.id !== id));
+      show('Franja horaria eliminada');
     } catch (err) {
       show(errorMessage(err, 'No se pudo eliminar el horario'), 'error');
+    } finally {
+      setSlotToDelete(null);
     }
   }
 
@@ -191,7 +204,7 @@ export function ScheduleSection({ slug, isOpen, onToggleOpen }: ScheduleSectionP
                         )}
                         <button
                           type="button"
-                          onClick={() => handleDeleteSlot(slot.id)}
+                          onClick={() => setSlotToDelete(slot)}
                           className="p-2 text-red-600 hover:bg-red-500/10 rounded-lg transition-colors"
                           title="Eliminar franja"
                         >
@@ -214,6 +227,15 @@ export function ScheduleSection({ slug, isOpen, onToggleOpen }: ScheduleSectionP
           confirmLabel="Agregar"
           onConfirm={() => handleAddSlot(confirmDay)}
           onCancel={() => setConfirmDay(null)}
+        />
+      )}
+
+      {slotToDelete && (
+        <ConfirmModal
+          title="Eliminar franja horaria"
+          message={`¿Eliminar la franja del ${DIAS[slotToDelete.dayOfWeek - 1].toLowerCase()} de ${trimTime(slotToDelete.openingTime)} a ${trimTime(slotToDelete.closingTime)}?`}
+          onConfirm={() => handleDeleteSlot(slotToDelete.id)}
+          onCancel={() => setSlotToDelete(null)}
         />
       )}
 
