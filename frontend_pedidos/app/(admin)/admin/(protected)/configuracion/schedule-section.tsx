@@ -1,15 +1,13 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   createScheduleSlot,
   deleteScheduleSlot,
-  getSchedule,
   updateScheduleSlot,
   type CreateScheduleDto,
   type RegularScheduleDto,
 } from '@/lib/api/tenants';
-import { Switch } from '@/components/ui/Switch';
 import { ConfirmModal } from '@/components/admin/ConfirmModal';
 import { Toast, useToast } from '@/components/admin/Toast';
 
@@ -24,9 +22,11 @@ function errorMessage(err: unknown, fallback: string): string {
 }
 
 function TimeInput({
+  label,
   value,
   onCommit,
 }: {
+  label: string;
   value: string;
   /** Devuelve false si no se pudo guardar. */
   onCommit: (v: string) => Promise<boolean>;
@@ -42,45 +42,28 @@ function TimeInput({
   return (
     <input
       type="time"
+      aria-label={label}
       value={local}
       onChange={(e) => setLocal(e.target.value)}
       onBlur={commit}
       onKeyDown={(e) => {
         if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
       }}
-      className="bg-white border border-black/15 rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary focus:outline-none text-sm"
+      className="h-11 bg-white border border-black/15 rounded-lg px-3 focus:ring-2 focus:ring-primary focus:outline-none text-sm max-md:[&::-webkit-calendar-picker-indicator]:hidden"
     />
   );
 }
 
 interface ScheduleSectionProps {
   slug: string;
-  isOpen: boolean;
-  onToggleOpen: (value: boolean) => void;
+  slots: RegularScheduleDto[];
+  onChange: (update: (prev: RegularScheduleDto[]) => RegularScheduleDto[]) => void;
 }
 
-export function ScheduleSection({ slug, isOpen, onToggleOpen }: ScheduleSectionProps) {
+export function ScheduleSection({ slug, slots, onChange }: ScheduleSectionProps) {
   const { toast, show } = useToast();
-  const [slots, setSlots] = useState<RegularScheduleDto[]>([]);
-  const [loading, setLoading] = useState(true);
   const [confirmDay, setConfirmDay] = useState<number | null>(null);
   const [slotToDelete, setSlotToDelete] = useState<RegularScheduleDto | null>(null);
-
-  const loadSlots = useCallback(async () => {
-    try {
-      const data = await getSchedule(slug);
-      setSlots(data);
-    } catch {
-      show('No se pudieron cargar los horarios', 'error');
-    } finally {
-      setLoading(false);
-    }
-  }, [slug, show]);
-
-  useEffect(() => {
-    const timeout = setTimeout(loadSlots, 0);
-    return () => clearTimeout(timeout);
-  }, [loadSlots]);
 
   const slotsByDay = (dayOfWeek: number) =>
     slots.filter((s) => s.dayOfWeek === dayOfWeek).sort((a, b) =>
@@ -94,7 +77,7 @@ export function ScheduleSection({ slug, isOpen, onToggleOpen }: ScheduleSectionP
         openingTime: '19:00',
         closingTime: '23:00',
       });
-      setSlots((prev) => [...prev, created]);
+      onChange((prev) => [...prev, created]);
       show('Franja horaria agregada');
     } catch (err) {
       show(errorMessage(err, 'No se pudo agregar el horario'), 'error');
@@ -109,7 +92,7 @@ export function ScheduleSection({ slug, isOpen, onToggleOpen }: ScheduleSectionP
   ): Promise<boolean> {
     try {
       const updated = await updateScheduleSlot(slug, id, dto);
-      setSlots((prev) => prev.map((s) => (s.id === id ? updated : s)));
+      onChange((prev) => prev.map((s) => (s.id === id ? updated : s)));
       show('Horario guardado');
       return true;
     } catch (err) {
@@ -121,7 +104,7 @@ export function ScheduleSection({ slug, isOpen, onToggleOpen }: ScheduleSectionP
   async function handleDeleteSlot(id: string) {
     try {
       await deleteScheduleSlot(slug, id);
-      setSlots((prev) => prev.filter((s) => s.id !== id));
+      onChange((prev) => prev.filter((s) => s.id !== id));
       show('Franja horaria eliminada');
     } catch (err) {
       show(errorMessage(err, 'No se pudo eliminar el horario'), 'error');
@@ -131,94 +114,68 @@ export function ScheduleSection({ slug, isOpen, onToggleOpen }: ScheduleSectionP
   }
 
   return (
-    <section className="bg-white rounded-xl border border-black/5 shadow-sm p-6">
-      <div className="flex items-center justify-between mb-5 border-b border-black/10 pb-4 gap-4 flex-wrap">
-        <div className="flex items-center gap-2">
-          <span className="material-symbols-outlined text-primary">schedule</span>
-          <h2 className="text-lg font-bold text-foreground">Horarios de Atención</h2>
-        </div>
-        <div className="flex items-center gap-4 bg-black/5 px-4 py-2 rounded-xl border border-black/10">
-          <div className="flex flex-col">
-            <span className="text-xs font-bold text-muted uppercase tracking-wider">
-              Estado del Local
-            </span>
-            <span className="text-[10px] text-muted leading-none">Sobreescribir horario</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className={`text-xs font-bold ${isOpen ? 'text-status-open' : 'text-status-closed'}`}>
-              {isOpen ? 'ABIERTO' : 'CERRADO'}
-            </span>
-            <Switch checked={isOpen} onChange={onToggleOpen} label="Local abierto" tone="open" />
-          </div>
-        </div>
-      </div>
-
-      <p className="text-xs text-muted mb-4">
+    <>
+      <p className="mb-2 text-xs text-muted">
         Si el cierre es menor que la apertura, el turno termina al día siguiente.
       </p>
 
-      {loading ? (
-        <div className="text-muted py-8 text-center">Cargando horarios…</div>
-      ) : (
-        <div className="space-y-3">
-          {DIAS.map((dia, index) => {
-            const dayOfWeek = index + 1;
-            const daySlots = slotsByDay(dayOfWeek);
-            return (
-              <div
-                key={dayOfWeek}
-                className={`flex items-start justify-between gap-3 p-4 rounded-xl bg-black/5 ${
-                  daySlots.length === 0 ? 'opacity-70' : ''
-                }`}
-              >
-                <div className="flex items-center gap-4 min-w-[120px] pt-1">
-                  <span className="font-semibold text-foreground">{dia}</span>
-                </div>
-                <div className="flex flex-col items-end gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setConfirmDay(dayOfWeek)}
-                    className="p-1 text-primary hover:bg-primary/10 rounded-lg transition-colors"
-                    title={`Agregar franja a ${dia}`}
-                  >
-                    <span className="material-symbols-outlined text-xl">add_circle</span>
-                  </button>
-                  {daySlots.length === 0 ? (
-                    <span className="text-muted text-sm italic">Cerrado todo el día</span>
-                  ) : (
-                    daySlots.map((slot) => (
-                      <div key={slot.id} className="flex items-center gap-2 flex-wrap">
-                        <TimeInput
-                          key={`${slot.id}-${trimTime(slot.openingTime)}`}
-                          value={trimTime(slot.openingTime)}
-                          onCommit={(v) => handleUpdateSlot(slot.id, { openingTime: v })}
-                        />
-                        <span className="text-muted text-sm">a</span>
-                        <TimeInput
-                          key={`${slot.id}-${trimTime(slot.closingTime)}`}
-                          value={trimTime(slot.closingTime)}
-                          onCommit={(v) => handleUpdateSlot(slot.id, { closingTime: v })}
-                        />
-                        {slot.closesNextDay && (
-                          <span className="text-xs text-muted">(cierra al día siguiente)</span>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => setSlotToDelete(slot)}
-                          className="p-2 text-red-600 hover:bg-red-500/10 rounded-lg transition-colors"
-                          title="Eliminar franja"
-                        >
-                          <span className="material-symbols-outlined text-xl">close</span>
-                        </button>
-                      </div>
-                    ))
-                  )}
-                </div>
+      <ul className="divide-y divide-black/5">
+        {DIAS.map((dia, index) => {
+          const dayOfWeek = index + 1;
+          const daySlots = slotsByDay(dayOfWeek);
+          return (
+            <li key={dayOfWeek} className="py-2 md:flex md:items-start md:gap-6">
+              <div className="flex items-center justify-between md:w-40">
+                <h3 className="font-semibold text-foreground">{dia}</h3>
+                <button
+                  type="button"
+                  onClick={() => setConfirmDay(dayOfWeek)}
+                  className="flex size-11 items-center justify-center rounded-lg text-primary transition-colors hover:bg-primary/10"
+                  aria-label={`Agregar franja a ${dia}`}
+                  title={`Agregar franja a ${dia}`}
+                >
+                  <span className="material-symbols-outlined text-xl">add_circle</span>
+                </button>
               </div>
-            );
-          })}
-        </div>
-      )}
+              <div className="flex-1 space-y-2">
+                {daySlots.length === 0 ? (
+                  <p className="pb-2 text-sm text-muted md:py-3">Cerrado todo el día</p>
+                ) : (
+                  daySlots.map((slot) => (
+                    <div key={slot.id} className="flex items-center gap-2">
+                      <TimeInput
+                        key={`${slot.id}-abre-${trimTime(slot.openingTime)}`}
+                        label={`Apertura del ${dia.toLowerCase()}`}
+                        value={trimTime(slot.openingTime)}
+                        onCommit={(v) => handleUpdateSlot(slot.id, { openingTime: v })}
+                      />
+                      <span className="text-sm text-muted">a</span>
+                      <TimeInput
+                        key={`${slot.id}-cierra-${trimTime(slot.closingTime)}`}
+                        label={`Cierre del ${dia.toLowerCase()}`}
+                        value={trimTime(slot.closingTime)}
+                        onCommit={(v) => handleUpdateSlot(slot.id, { closingTime: v })}
+                      />
+                      {slot.closesNextDay && (
+                        <span className="text-xs leading-tight text-muted">día siguiente</span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setSlotToDelete(slot)}
+                        className="ml-auto flex size-11 shrink-0 items-center justify-center rounded-lg text-red-600 transition-colors hover:bg-red-500/10"
+                        aria-label={`Eliminar franja del ${dia.toLowerCase()}`}
+                        title="Eliminar franja"
+                      >
+                        <span className="material-symbols-outlined text-xl">delete</span>
+                      </button>
+                    </div>
+                  ))
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
 
       {confirmDay !== null && (
         <ConfirmModal
@@ -241,6 +198,6 @@ export function ScheduleSection({ slug, isOpen, onToggleOpen }: ScheduleSectionP
       )}
 
       <Toast toast={toast} />
-    </section>
+    </>
   );
 }

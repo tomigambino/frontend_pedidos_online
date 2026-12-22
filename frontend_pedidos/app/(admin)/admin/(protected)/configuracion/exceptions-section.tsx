@@ -1,10 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   createException,
   deleteException,
-  getExceptions,
   type CreateExceptionDto,
   type ExceptionDto,
 } from '@/lib/api/tenants';
@@ -29,37 +28,28 @@ function errorMessage(err: unknown, fallback: string): string {
 
 interface ExceptionsSectionProps {
   slug: string;
+  exceptions: ExceptionDto[];
+  onChange: (update: (prev: ExceptionDto[]) => ExceptionDto[]) => void;
+  showForm: boolean;
+  onCloseForm: () => void;
 }
 
-export function ExceptionsSection({ slug }: ExceptionsSectionProps) {
+export function ExceptionsSection({
+  slug,
+  exceptions,
+  onChange,
+  showForm,
+  onCloseForm,
+}: ExceptionsSectionProps) {
   const { toast, show } = useToast();
-  const [exceptions, setExceptions] = useState<ExceptionDto[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [showForm, setShowForm] = useState(false);
   const [confirmTarget, setConfirmTarget] = useState<ExceptionDto | null>(null);
-
-  const loadExceptions = useCallback(async () => {
-    try {
-      const data = await getExceptions(slug);
-      setExceptions(data);
-    } catch {
-      show('No se pudieron cargar las excepciones', 'error');
-    } finally {
-      setLoading(false);
-    }
-  }, [slug, show]);
-
-  useEffect(() => {
-    const timeout = setTimeout(loadExceptions, 0);
-    return () => clearTimeout(timeout);
-  }, [loadExceptions]);
 
   async function handleCreate(dto: CreateExceptionDto) {
     try {
-      await createException(slug, dto);
+      const created = await createException(slug, dto);
+      onChange((prev) => [...prev, created].sort((a, b) => a.date.localeCompare(b.date)));
       show('Excepción agregada');
-      setShowForm(false);
-      loadExceptions();
+      onCloseForm();
     } catch (err) {
       show(errorMessage(err, 'No se pudo agregar'), 'error');
     }
@@ -69,8 +59,8 @@ export function ExceptionsSection({ slug }: ExceptionsSectionProps) {
     if (!confirmTarget) return;
     try {
       await deleteException(slug, confirmTarget.id);
+      onChange((prev) => prev.filter((ex) => ex.id !== confirmTarget.id));
       show('Excepción eliminada');
-      loadExceptions();
     } catch (err) {
       show(errorMessage(err, 'No se pudo eliminar'), 'error');
     } finally {
@@ -79,27 +69,9 @@ export function ExceptionsSection({ slug }: ExceptionsSectionProps) {
   }
 
   return (
-    <section className="bg-white rounded-xl border border-black/5 shadow-sm p-6">
-      <div className="flex items-center justify-between mb-5 border-b border-black/10 pb-4">
-        <div className="flex items-center gap-2">
-          <span className="material-symbols-outlined text-primary">event_busy</span>
-          <h2 className="text-lg font-bold text-foreground">
-            Excepciones (Cierres o Aperturas Especiales)
-          </h2>
-        </div>
-        <button
-          type="button"
-          onClick={() => setShowForm(true)}
-          className="text-primary font-bold flex items-center gap-1 hover:underline text-sm"
-        >
-          <span className="material-symbols-outlined">add</span> Agregar
-        </button>
-      </div>
-
-      {loading ? (
-        <div className="text-muted py-8 text-center">Cargando excepciones…</div>
-      ) : exceptions.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-10 text-center">
+    <>
+      {exceptions.length === 0 ? (
+        <div className="flex flex-col items-center justify-center py-4 text-center md:py-10">
           <span className="material-symbols-outlined text-4xl text-muted mb-3">event_available</span>
           <p className="text-muted text-sm">Sin excepciones. Agregá cierres o aperturas especiales.</p>
         </div>
@@ -135,7 +107,7 @@ export function ExceptionsSection({ slug }: ExceptionsSectionProps) {
               <button
                 type="button"
                 onClick={() => setConfirmTarget(ex)}
-                className="p-2 text-red-600 hover:bg-red-500/10 rounded-full transition-colors"
+                className="flex size-11 shrink-0 items-center justify-center text-red-600 hover:bg-red-500/10 rounded-full transition-colors"
                 title="Eliminar excepción"
               >
                 <span className="material-symbols-outlined">delete</span>
@@ -147,7 +119,7 @@ export function ExceptionsSection({ slug }: ExceptionsSectionProps) {
 
       {showForm && (
         <ExceptionForm
-          onClose={() => setShowForm(false)}
+          onClose={onCloseForm}
           onSubmit={handleCreate}
         />
       )}
@@ -162,7 +134,7 @@ export function ExceptionsSection({ slug }: ExceptionsSectionProps) {
       )}
 
       <Toast toast={toast} />
-    </section>
+    </>
   );
 }
 

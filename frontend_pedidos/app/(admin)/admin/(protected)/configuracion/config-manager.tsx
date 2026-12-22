@@ -12,11 +12,17 @@ import {
 } from '@/lib/api/tenants';
 import { Toast, useToast } from '@/components/admin/Toast';
 import { ConfirmModal } from '@/components/admin/ConfirmModal';
+import { ShopStatusCard } from '@/components/admin/ShopStatusCard';
+import { useNow } from '@/hooks/useNow';
+import { describeDelays } from '@/lib/utils/delay';
+import { formatPrice } from '@/lib/utils/format';
+import { getEffectiveDaySchedule, getZonedDateKey } from '@/lib/utils/schedule';
 import { IncompleteConfigBanner } from '@/components/admin/incomplete-config-banner';
 import { ScheduleSection } from './schedule-section';
 import { ExceptionsSection } from './exceptions-section';
 import { MenuLinkSection } from './menu-link-section';
 import { Appearance } from './sections/appearance';
+import { ConfigSection } from './sections/config-section';
 import { BankingDetails } from './sections/banking-details';
 import { Delivery } from './sections/delivery';
 import { GeneralInfo } from './sections/general-info';
@@ -59,19 +65,47 @@ const SECTIONS = [
   { id: 'menu-link', label: 'Link del Menú', icon: 'link' },
 ];
 
-function getMissingSections(form: Partial<UpdateTenantDto>): string[] {
-  const sections: string[] = [];
+/** Qué dato falta en cada sección, para el resumen y el aviso de arriba. */
+function getMissingData(config: TenantConfigResponseDto): Record<string, string[]> {
+  const missing = (fields: [string, unknown][]) =>
+    fields.filter(([, value]) => !value).map(([label]) => label);
+  return {
+    general: missing([
+      ['WhatsApp', config.whatsapp],
+      ['descripción', config.description],
+      ['dirección', config.address],
+    ]),
+    apariencia: missing([
+      ['logo', config.logo],
+      ['color primario', config.primaryColor],
+      ['color de fondo', config.secondaryColor],
+    ]),
+    bancarios: missing([
+      ['banco', config.bank],
+      ['CBU', config.cbu],
+      ['alias', config.alias],
+      ['titular', config.accountHolder],
+    ]),
+  };
+}
 
-  const generalMissing = !form.description || !form.whatsapp || !form.address;
-  if (generalMissing) sections.push('Información General');
+function describeDelivery(config: TenantConfigResponseDto): string {
+  const cost =
+    config.deliveryCostEnabled && config.deliveryCost !== null
+      ? `Envío ${formatPrice(config.deliveryCost)}`
+      : 'Sin costo fijo de envío';
+  const delays = describeDelays(config);
+  return delays ? `${cost} · Demora: ${delays}` : cost;
+}
 
-  const appearanceMissing = !form.logo || !form.primaryColor || !form.secondaryColor;
-  if (appearanceMissing) sections.push('Apariencia');
-
-  const bankFilled = BANK_FIELDS.filter((k) => form[k]);
-  if (bankFilled.length < BANK_FIELDS.length) sections.push('Datos Bancarios');
-
-  return sections;
+function describeToday(schedule: TenantConfigResponseDto['schedule'], now: Date): string {
+  const { slots } = getEffectiveDaySchedule(
+    schedule.regular,
+    schedule.exceptions,
+    getZonedDateKey(now),
+  );
+  if (slots.length === 0) return 'Hoy: cerrado';
+  return `Hoy: ${slots.map((s) => `${s.openingTime} a ${s.closingTime}`).join(' y ')}`;
 }
 
 function toForm(data: TenantConfigResponseDto): Partial<UpdateTenantDto> {
@@ -90,12 +124,17 @@ export function ConfigManager() {
   const { toast, show } = useToast();
 
   const [config, setConfig] = useState<TenantConfigResponseDto | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [form, setForm] = useState<Partial<UpdateTenantDto>>({});
   const [editingSection, setEditingSection] = useState<SectionKey | null>(null);
   // Sección que se quiso abrir con cambios sin guardar en la actual.
   const [pendingSection, setPendingSection] = useState<SectionKey | null>(null);
   const [saving, setSaving] = useState(false);
   const [activeSection, setActiveSection] = useState('general');
+  // Secciones desplegadas en el celular; en pantallas grandes se ven todas.
+  const [openSections, setOpenSections] = useState<string[]>([]);
+  const [addingException, setAddingException] = useState(false);
+  const now = useNow();
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [bannerFile, setBannerFile] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
@@ -115,12 +154,11 @@ export function ConfigManager() {
         setForm(toForm(data));
       })
       .catch(() => {
-        if (active) show('No se pudo cargar la configuración', 'error');
+        if (active) setLoadFailed(true);
       });
     return () => {
       active = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tenantSlug]);
 
   useEffect(() => {
@@ -129,6 +167,23 @@ export function ConfigManager() {
       if (bannerPreview) URL.revokeObjectURL(bannerPreview);
     };
   }, [logoPreview, bannerPreview]);
+
+  // El índice acompaña el scroll: marca la última sección que llegó arriba.
+  const loaded = config !== null;
+  useEffect(() => {
+    if (!loaded) return;
+    function updateActive() {
+      const atBottom =
+        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+      const reached = SECTIONS.filter(
+        ({ id }) => (document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) <= 140,
+      );
+      const current = atBottom && window.scrollY > 0 ? SECTIONS.at(-1) : reached.at(-1);
+      setActiveSection((current ?? SECTIONS[0]).id);
+    }
+    window.addEventListener('scroll', updateActive, { passive: true });
+    return () => window.removeEventListener('scroll', updateActive);
+  }, [loaded]);
 
   function updateField<K extends keyof UpdateTenantDto>(key: K, value: UpdateTenantDto[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -276,12 +331,24 @@ export function ConfigManager() {
     setEditingSection(null);
   }
 
-  function handleSectionClick(id: string) {
-    const el = document.getElementById(id);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      setActiveSection(id);
-    }
+  function toggleSection(id: string) {
+    setOpenSections((prev) =>
+      prev.includes(id) ? prev.filter((openId) => openId !== id) : [...prev, id],
+    );
+  }
+
+  function goToSection(id: string) {
+    setOpenSections((prev) => (prev.includes(id) ? prev : [...prev, id]));
+    // Un cuadro después, cuando la sección ya se abrió y tiene su alto final.
+    requestAnimationFrame(() =>
+      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+    );
+  }
+
+  function updateSchedule(
+    update: (prev: TenantConfigResponseDto['schedule']) => TenantConfigResponseDto['schedule'],
+  ) {
+    setConfig((prev) => (prev ? { ...prev, schedule: update(prev.schedule) } : prev));
   }
 
   async function handleToggleOpen(value: boolean) {
@@ -295,34 +362,103 @@ export function ConfigManager() {
     }
   }
 
+  if (loadFailed) {
+    return (
+      <div className="px-4 py-12 text-center">
+        <p className="mb-4 text-muted">No se pudo cargar la configuración.</p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="h-11 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground"
+        >
+          Reintentar
+        </button>
+      </div>
+    );
+  }
+
   if (!config) {
     return <div className="text-muted py-12 text-center">Cargando configuración…</div>;
   }
 
-  const missingSections = getMissingSections(form);
   const bankFilled = BANK_FIELDS.filter((k) => form[k]);
   const bankPartial = bankFilled.length > 0 && bankFilled.length < BANK_FIELDS.length;
+  const missingData = getMissingData(config);
+  const { regular, exceptions } = config.schedule;
+
+  const summaries: Record<string, string> = {
+    general: config.name,
+    apariencia: config.banner ? 'Logo, banner y colores' : 'Logo y colores, sin banner',
+    bancarios: config.bank ?? '',
+    delivery: describeDelivery(config),
+    horarios: now ? describeToday(config.schedule, now) : '',
+    excepciones:
+      exceptions.length === 0
+        ? 'Ninguna cargada'
+        : `${exceptions.length} ${exceptions.length === 1 ? 'cargada' : 'cargadas'}`,
+    'menu-link': 'Copiar link y QR',
+  };
+
+  /** Título, resumen y apertura de una sección; las que se editan suman su botón. */
+  function sectionProps(id: string, sectionKey?: SectionKey) {
+    const { label, icon } = SECTIONS.find((section) => section.id === id)!;
+    const missing = missingData[id] ?? [];
+    const editing = sectionKey !== undefined && editingSection === sectionKey;
+    const noSchedule = id === 'horarios' && regular.length === 0;
+    return {
+      id,
+      icon,
+      title: label,
+      summary: editing
+        ? 'Editando, sin guardar'
+        : missing.length > 0
+          ? `Falta: ${missing.join(', ')}`
+          : noSchedule
+            ? 'Falta cargar los horarios'
+            : summaries[id],
+      needsAttention: editing || missing.length > 0 || noSchedule,
+      open: openSections.includes(id),
+      onToggle: () => toggleSection(id),
+      action:
+        sectionKey && !editing
+          ? { icon: 'edit', label: 'Editar', onClick: () => handleEditSection(sectionKey) }
+          : undefined,
+    };
+  }
+
+  function formProps(sectionKey: SectionKey) {
+    return {
+      form,
+      updateField,
+      editing: editingSection === sectionKey,
+      onConfirm: handleConfirmSection,
+      saving,
+    };
+  }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 md:px-8 py-8 pb-24">
-      <IncompleteConfigBanner missingSections={missingSections} />
-      <div className="mb-8 mt-4">
-        <h1 className="text-3xl font-extrabold text-foreground mb-2">
-          Configuración del Negocio
-        </h1>
-        <p className="text-muted">
-          Administra la identidad, canales de contacto y costos de tu establecimiento.
-        </p>
+    <div className="max-w-7xl mx-auto px-4 md:px-8 py-5 md:py-8 pb-24">
+      <h1 className="mb-4 text-2xl font-bold text-foreground">Configuración</h1>
+      <div className="mb-4">
+        <ShopStatusCard
+          tenant={{ ...config, isOpen: form.isOpen ?? config.isOpen }}
+          onToggle={handleToggleOpen}
+        />
       </div>
+      <IncompleteConfigBanner
+        sections={SECTIONS.filter((section) => (missingData[section.id] ?? []).length > 0)}
+        onSelect={goToSection}
+      />
 
       <div className="flex gap-8">
         <aside className="hidden md:block w-56 shrink-0">
-          <nav className="sticky top-24 flex flex-col gap-1">
+          <nav className="sticky top-24 flex flex-col gap-1" aria-label="Secciones">
             {SECTIONS.map((s) => (
               <button
                 key={s.id}
                 type="button"
-                onClick={() => handleSectionClick(s.id)}
+                onClick={() => goToSection(s.id)}
+                aria-current={activeSection === s.id ? 'true' : undefined}
                 className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors text-left ${
                   activeSection === s.id
                     ? 'bg-primary/10 text-primary font-semibold'
@@ -336,77 +472,56 @@ export function ConfigManager() {
           </nav>
         </aside>
 
-        <div className="flex-1 min-w-0 space-y-6">
-          <GeneralInfo
-            id="general"
-            form={form}
-            updateField={updateField}
-            editing={editingSection === 'general'}
-            sectionKey="general"
-            editingSection={editingSection}
-            onEdit={() => handleEditSection('general')}
-            onCancel={() => handleCancelSection('general')}
-            onConfirm={handleConfirmSection}
-            saving={saving}
-          />
-          <Appearance
-            id="apariencia"
-            form={form}
-            updateField={updateField}
-            editing={editingSection === 'appearance'}
-            sectionKey="appearance"
-            editingSection={editingSection}
-            onEdit={() => handleEditSection('appearance')}
-            onCancel={() => handleCancelSection('appearance')}
-            onConfirm={handleConfirmSection}
-            saving={saving}
-            logoPreview={logoPreview}
-            bannerPreview={bannerPreview}
-            logoInputRef={logoInputRef}
-            bannerInputRef={bannerInputRef}
-            onLogoFileChange={handleLogoFileChange}
-            onBannerFileChange={handleBannerFileChange}
-            onRemoveLogo={handleRemoveLogo}
-            onRemoveBanner={handleRemoveBanner}
-            imageError={imageError}
-          />
-          <BankingDetails
-            id="bancarios"
-            form={form}
-            updateField={updateField}
-            editing={editingSection === 'banking'}
-            sectionKey="banking"
-            editingSection={editingSection}
-            onEdit={() => handleEditSection('banking')}
-            onCancel={() => handleCancelSection('banking')}
-            onConfirm={handleConfirmSection}
-            saving={saving}
-          />
-          <Delivery
-            id="delivery"
-            form={form}
-            updateField={updateField}
-            editing={editingSection === 'delivery'}
-            sectionKey="delivery"
-            editingSection={editingSection}
-            onEdit={() => handleEditSection('delivery')}
-            onCancel={() => handleCancelSection('delivery')}
-            onConfirm={handleConfirmSection}
-            saving={saving}
-          />
-          <section id="horarios" className="scroll-mt-24">
+        <div className="flex-1 min-w-0 space-y-2 md:space-y-6">
+          <ConfigSection {...sectionProps('general', 'general')}>
+            <GeneralInfo {...formProps('general')} onCancel={() => handleCancelSection('general')} />
+          </ConfigSection>
+          <ConfigSection {...sectionProps('apariencia', 'appearance')}>
+            <Appearance
+              {...formProps('appearance')} onCancel={() => handleCancelSection('appearance')}
+              logoPreview={logoPreview}
+              bannerPreview={bannerPreview}
+              logoInputRef={logoInputRef}
+              bannerInputRef={bannerInputRef}
+              onLogoFileChange={handleLogoFileChange}
+              onBannerFileChange={handleBannerFileChange}
+              onRemoveLogo={handleRemoveLogo}
+              onRemoveBanner={handleRemoveBanner}
+              imageError={imageError}
+            />
+          </ConfigSection>
+          <ConfigSection {...sectionProps('bancarios', 'banking')}>
+            <BankingDetails {...formProps('banking')} onCancel={() => handleCancelSection('banking')} />
+          </ConfigSection>
+          <ConfigSection {...sectionProps('delivery', 'delivery')}>
+            <Delivery {...formProps('delivery')} onCancel={() => handleCancelSection('delivery')} />
+          </ConfigSection>
+          <ConfigSection {...sectionProps('horarios')}>
             <ScheduleSection
               slug={tenantSlug}
-              isOpen={form.isOpen ?? true}
-              onToggleOpen={handleToggleOpen}
+              slots={regular}
+              onChange={(update) =>
+                updateSchedule((prev) => ({ ...prev, regular: update(prev.regular) }))
+              }
             />
-          </section>
-          <section id="excepciones" className="scroll-mt-24">
-            <ExceptionsSection slug={tenantSlug} />
-          </section>
-          <section id="menu-link" className="scroll-mt-24">
+          </ConfigSection>
+          <ConfigSection
+            {...sectionProps('excepciones')}
+            action={{ icon: 'add', label: 'Agregar', onClick: () => setAddingException(true) }}
+          >
+            <ExceptionsSection
+              slug={tenantSlug}
+              exceptions={exceptions}
+              onChange={(update) =>
+                updateSchedule((prev) => ({ ...prev, exceptions: update(prev.exceptions) }))
+              }
+              showForm={addingException}
+              onCloseForm={() => setAddingException(false)}
+            />
+          </ConfigSection>
+          <ConfigSection {...sectionProps('menu-link')}>
             <MenuLinkSection />
-          </section>
+          </ConfigSection>
         </div>
       </div>
 

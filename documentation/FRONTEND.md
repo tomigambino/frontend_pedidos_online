@@ -168,7 +168,10 @@ Archivos: `app/(admin)/admin/(protected)/pedidos/page.tsx` + `components/admin/P
 
 Archivos en `app/(admin)/admin/(protected)/configuracion/`: `config-manager.tsx` tiene los datos y el guardado, y `sections/` una pieza por sección.
 
-**Secciones (sidebar fijo + scroll)**:
+**Secciones** (`sections/config-section.tsx`): en el celular se pliegan y muestran un resumen o qué dato falta; desde `md` quedan abiertas, con un índice al costado que acompaña el scroll.
+
+**Estado del local** (`components/admin/ShopStatusCard.tsx`, también en el Dashboard): `getShopStatus` (`lib/utils/shop-status.ts`) combina el interruptor manual `isOpen` con los horarios para decir si entran pedidos ahora.
+
 
 | Sección | ID | Campos clave |
 |---|---|---|
@@ -176,7 +179,7 @@ Archivos en `app/(admin)/admin/(protected)/configuracion/`: `config-manager.tsx`
 | Apariencia | `apariencia` | logo, banner, primaryColor, secondaryColor |
 | Datos Bancarios | `bancarios` | bank, cbu, alias, accountHolder |
 | Entrega y demora | `delivery` | deliveryCostEnabled, deliveryCost, pickupDelayMinutes, deliveryDelayMinutes |
-| Horarios de Atención | `horarios` | CRUD franjas por día (ScheduleSection) |
+| Horarios de Atención | `horarios` | CRUD franjas por día (ScheduleSection). Los horarios y las excepciones viven en `config-manager.tsx`, así el estado del local se actualiza al cambiarlos |
 | Excepciones | `excepciones` | Fechas puntuales abierto/cerrado (ExceptionsSection) |
 | Link del Menú | `menu-link` | URL pública copiable (MenuLinkSection) y QR con vista previa y descarga en PDF o imagen (`menu-qr.tsx`) |
 

@@ -1,7 +1,6 @@
 import { Switch } from '@/components/ui/Switch';
 import {
   SectionActions,
-  SectionHeader,
   inputClass,
   labelClass,
   type SectionProps,
@@ -46,27 +45,16 @@ function DelayInput({
 }
 
 export function Delivery({
-  id,
   form,
   updateField,
   editing,
-  sectionKey,
-  editingSection,
-  onEdit,
   onCancel,
   onConfirm,
   saving,
 }: SectionProps) {
   const enabled = form.deliveryCostEnabled ?? false;
   return (
-    <section id={id} className="bg-white rounded-xl border border-black/5 shadow-sm p-6 scroll-mt-24">
-      <SectionHeader
-        icon="delivery_dining"
-        title="Entrega y demora"
-        sectionKey={sectionKey}
-        editingSection={editingSection}
-        onEdit={onEdit}
-      />
+    <>
       <div className="flex flex-wrap items-center justify-between gap-6 p-4 rounded-xl bg-black/5">
         <div className="flex items-center gap-4">
           <Switch
@@ -117,6 +105,6 @@ export function Delivery({
         </div>
       </div>
       {editing && <SectionActions onCancel={onCancel} onConfirm={onConfirm} saving={saving} />}
-    </section>
+    </>
   );
 }

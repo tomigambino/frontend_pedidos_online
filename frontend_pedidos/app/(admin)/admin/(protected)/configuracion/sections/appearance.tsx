@@ -1,7 +1,7 @@
 import Image from 'next/image';
+import { ImageActions } from '@/components/admin/ImageActions';
 import {
   SectionActions,
-  SectionHeader,
   inputClass,
   inputMissingClass,
   labelClass,
@@ -9,13 +9,9 @@ import {
 } from './section-ui';
 
 export function Appearance({
-  id,
   form,
   updateField,
   editing,
-  sectionKey,
-  editingSection,
-  onEdit,
   onCancel,
   onConfirm,
   saving,
@@ -42,38 +38,30 @@ export function Appearance({
   const effectiveLogo = logoPreview ?? form.logo;
   const effectiveBanner = bannerPreview ?? form.banner;
   return (
-    <section id={id} className="bg-white rounded-xl border border-black/5 shadow-sm p-6 scroll-mt-24">
-      <SectionHeader
-        icon="palette"
-        title="Apariencia"
-        sectionKey={sectionKey}
-        editingSection={editingSection}
-        onEdit={onEdit}
-      />
-      <div className="flex flex-wrap items-start gap-8">
+    <>
+      <div className="flex flex-wrap items-start gap-6 md:gap-8">
         <div className="flex flex-col gap-2">
           <label className={labelClass}>Logo del Negocio</label>
           <input ref={logoInputRef} type="file" accept="image/*" onChange={onLogoFileChange} className="hidden" />
           {effectiveLogo ? (
-            <div className="relative w-32 h-32 rounded-2xl overflow-hidden border border-black/15">
-              <Image
-                src={effectiveLogo}
-                alt="Logo"
-                fill
-                unoptimized={effectiveLogo.startsWith('blob:')}
-                className="object-cover"
-              />
+            <>
+              <div className="relative w-32 h-32 rounded-2xl overflow-hidden border border-black/15">
+                <Image
+                  src={effectiveLogo}
+                  alt="Logo"
+                  fill
+                  unoptimized={effectiveLogo.startsWith('blob:')}
+                  className="object-cover"
+                />
+              </div>
               {editing && (
-                <button
-                  type="button"
-                  onClick={onRemoveLogo}
-                  className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-black/80 transition-colors"
-                  aria-label="Quitar logo"
-                >
-                  <span className="material-symbols-outlined text-sm">close</span>
-                </button>
+                <ImageActions
+                  name="logo"
+                  onChange={() => logoInputRef.current?.click()}
+                  onRemove={onRemoveLogo}
+                />
               )}
-            </div>
+            </>
           ) : (
             <button
               type="button"
@@ -89,25 +77,24 @@ export function Appearance({
           <label className={labelClass}>Banner del Negocio</label>
           <input ref={bannerInputRef} type="file" accept="image/*" onChange={onBannerFileChange} className="hidden" />
           {effectiveBanner ? (
-            <div className="relative w-64 h-32 rounded-2xl overflow-hidden border border-black/15">
-              <Image
-                src={effectiveBanner}
-                alt="Banner"
-                fill
-                unoptimized={effectiveBanner.startsWith('blob:')}
-                className="object-cover"
-              />
+            <>
+              <div className="relative w-64 h-32 rounded-2xl overflow-hidden border border-black/15">
+                <Image
+                  src={effectiveBanner}
+                  alt="Banner"
+                  fill
+                  unoptimized={effectiveBanner.startsWith('blob:')}
+                  className="object-cover"
+                />
+              </div>
               {editing && (
-                <button
-                  type="button"
-                  onClick={onRemoveBanner}
-                  className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-black/80 transition-colors"
-                  aria-label="Quitar banner"
-                >
-                  <span className="material-symbols-outlined text-sm">close</span>
-                </button>
+                <ImageActions
+                  name="banner"
+                  onChange={() => bannerInputRef.current?.click()}
+                  onRemove={onRemoveBanner}
+                />
               )}
-            </div>
+            </>
           ) : (
             <button
               type="button"
@@ -120,7 +107,7 @@ export function Appearance({
             </button>
           )}
         </div>
-        <div className="flex-1 space-y-6 min-w-[280px]">
+        <div className="flex-1 space-y-6 min-w-[240px]">
           <div className="flex flex-col gap-2">
             <label className={labelClass}>Color Primario de la Marca</label>
             <div className="flex items-center gap-3">
@@ -168,6 +155,6 @@ export function Appearance({
       </div>
       {imageError && <p className="text-red-600 text-xs font-medium mt-3">{imageError}</p>}
       {editing && <SectionActions onCancel={onCancel} onConfirm={onConfirm} saving={saving} />}
-    </section>
+    </>
   );
 }

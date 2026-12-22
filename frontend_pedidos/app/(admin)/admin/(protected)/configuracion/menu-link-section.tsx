@@ -30,11 +30,7 @@ export function MenuLinkSection() {
   }
 
   return (
-    <section className="bg-white rounded-xl border border-black/5 shadow-sm p-6">
-      <div className="flex items-center gap-2 mb-2">
-        <span className="material-symbols-outlined text-primary">link</span>
-        <h2 className="text-lg font-bold text-foreground">Link del Menú</h2>
-      </div>
+    <>
       <p className="text-sm text-muted mb-4">
         Compartí este link con tus clientes para que vean tu menú y hagan pedidos.
       </p>
@@ -72,6 +68,6 @@ export function MenuLinkSection() {
         onError={(message) => show(message, 'error')}
       />
       <Toast toast={toast} />
-    </section>
+    </>
   );
 }

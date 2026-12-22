@@ -1,6 +1,5 @@
 import {
   SectionActions,
-  SectionHeader,
   inputClass,
   inputMissingClass,
   labelClass,
@@ -8,26 +7,15 @@ import {
 } from './section-ui';
 
 export function GeneralInfo({
-  id,
   form,
   updateField,
   editing,
-  sectionKey,
-  editingSection,
-  onEdit,
   onCancel,
   onConfirm,
   saving,
 }: SectionProps) {
   return (
-    <section id={id} className="bg-white rounded-xl border border-black/5 shadow-sm p-6 scroll-mt-24">
-      <SectionHeader
-        icon="badge"
-        title="Información General"
-        sectionKey={sectionKey}
-        editingSection={editingSection}
-        onEdit={onEdit}
-      />
+    <>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="flex flex-col gap-2">
           <label className={labelClass}>Nombre del Negocio</label>
@@ -45,12 +33,12 @@ export function GeneralInfo({
             className={form.whatsapp ? inputClass : inputMissingClass}
             type="tel"
             value={form.whatsapp ?? ''}
-            placeholder="5491112345678"
+            placeholder="1123456789"
             disabled={!editing}
             onChange={(e) => updateField('whatsapp', e.target.value)}
           />
           <p className="text-xs text-muted">
-            Sin +54 fijo. Ejemplo: <span className="font-mono">5491112345678</span>
+            Código de área y número, sin 0 ni 15. Ejemplo: 11 2345 6789
           </p>
         </div>
         <div className="flex flex-col gap-2 md:col-span-2">
@@ -87,6 +75,6 @@ export function GeneralInfo({
         </div>
       </div>
       {editing && <SectionActions onCancel={onCancel} onConfirm={onConfirm} saving={saving} />}
-    </section>
+    </>
   );
 }

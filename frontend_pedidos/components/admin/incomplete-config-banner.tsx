@@ -1,12 +1,25 @@
-export function IncompleteConfigBanner({ missingSections }: { missingSections: string[] }) {
-  if (missingSections.length === 0) return null;
+/** Nombra las secciones con datos sin cargar y lleva a cada una. */
+export function IncompleteConfigBanner({
+  sections,
+  onSelect,
+}: {
+  sections: { id: string; label: string }[];
+  onSelect: (id: string) => void;
+}) {
+  if (sections.length === 0) return null;
   return (
-    <div className="fixed top-20 left-1/2 -translate-x-1/2 z-30 bg-amber-50 border border-amber-200 rounded-full px-4 py-2 flex items-center gap-2 text-sm text-amber-800 shadow-md">
-      <span className="material-symbols-outlined text-base shrink-0">info</span>
-      <span>
-        Te falta completar <strong>{missingSections.length}</strong>{' '}
-        {missingSections.length === 1 ? 'sección' : 'secciones'}
-      </span>
+    <div className="mb-4 flex flex-wrap items-center gap-x-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-1 text-sm text-amber-800">
+      <span className="py-2">Te falta completar:</span>
+      {sections.map((section) => (
+        <button
+          key={section.id}
+          type="button"
+          onClick={() => onSelect(section.id)}
+          className="min-h-11 font-bold underline underline-offset-2"
+        >
+          {section.label}
+        </button>
+      ))}
     </div>
   );
 }

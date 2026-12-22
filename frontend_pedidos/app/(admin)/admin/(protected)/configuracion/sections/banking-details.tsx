@@ -1,7 +1,6 @@
 import {
   BANK_FIELDS,
   SectionActions,
-  SectionHeader,
   inputClass,
   inputMissingClass,
   labelClass,
@@ -9,13 +8,9 @@ import {
 } from './section-ui';
 
 export function BankingDetails({
-  id,
   form,
   updateField,
   editing,
-  sectionKey,
-  editingSection,
-  onEdit,
   onCancel,
   onConfirm,
   saving,
@@ -23,15 +18,8 @@ export function BankingDetails({
   const bankFilled = BANK_FIELDS.filter((k) => form[k]);
   const bankPartial = bankFilled.length > 0 && bankFilled.length < BANK_FIELDS.length;
   return (
-    <section id={id} className="bg-white rounded-xl border border-black/5 shadow-sm p-6 scroll-mt-24">
-      <SectionHeader
-        icon="account_balance"
-        title="Datos Bancarios"
-        sectionKey={sectionKey}
-        editingSection={editingSection}
-        onEdit={onEdit}
-      />
-      <p className="text-sm text-gray-500 mt-2 mb-5 flex items-start gap-1">
+    <>
+      <p className="text-sm text-gray-500 mb-5 flex items-start gap-1">
         <span className="material-symbols-outlined text-base">info</span>
         Estos datos se mostrarán al cliente cuando elija &quot;Transferencia&quot; como método de pago.
       </p>
@@ -88,6 +76,6 @@ export function BankingDetails({
         </div>
       </div>
       {editing && <SectionActions onCancel={onCancel} onConfirm={onConfirm} saving={saving} />}
-    </section>
+    </>
   );
 }

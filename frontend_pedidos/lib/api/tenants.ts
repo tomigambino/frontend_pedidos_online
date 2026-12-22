@@ -95,10 +95,6 @@ export interface CreateScheduleDto {
   closingTime: string;
 }
 
-export function getSchedule(slug: string) {
-  return apiClient<RegularScheduleDto[]>(`/${slug}/admin/schedule`);
-}
-
 export function createScheduleSlot(slug: string, dto: CreateScheduleDto) {
   return apiClient<RegularScheduleDto>(`/${slug}/admin/schedule`, {
     method: 'POST',
@@ -128,10 +124,6 @@ export interface CreateExceptionDto {
   closingTime?: string | null;
   maxOrderTime?: string | null;
   reason?: string | null;
-}
-
-export function getExceptions(slug: string) {
-  return apiClient<ExceptionDto[]>(`/${slug}/admin/exceptions`);
 }
 
 export function createException(slug: string, dto: CreateExceptionDto) {
