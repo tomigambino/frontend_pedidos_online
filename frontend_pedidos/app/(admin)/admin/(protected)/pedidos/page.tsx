@@ -31,7 +31,7 @@ export default async function PedidosPage({
   ]);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 md:px-8 py-8">
+    <div className="max-w-7xl mx-auto px-4 md:px-8 py-5 md:py-8">
       <PedidosPageClient
         initialOrders={orders}
         initialCounts={counts}

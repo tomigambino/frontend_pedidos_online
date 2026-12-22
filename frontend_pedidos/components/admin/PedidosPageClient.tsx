@@ -158,15 +158,12 @@ export function PedidosPageClient({
 
   return (
     <>
-      <section className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
-        <div>
-          <h2 className="text-2xl font-bold text-foreground">Gestión de Pedidos</h2>
-          <p className="text-muted">Control en tiempo real del flujo de cocina.</p>
-        </div>
+      <section className="mb-4 flex items-center justify-between gap-4">
+        <h2 className="text-2xl font-bold text-foreground">Pedidos</h2>
         <button
           type="button"
           onClick={openCreateOrder}
-          className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl bg-primary text-primary-foreground font-semibold text-sm shadow-lg shadow-primary/20 active:scale-95 transition-all"
+          className="inline-flex shrink-0 items-center justify-center gap-2 h-11 px-4 rounded-xl bg-primary text-primary-foreground font-semibold text-sm shadow-lg shadow-primary/20 active:scale-95 transition-all"
         >
           <span className="material-symbols-outlined text-xl">add</span>
           Crear pedido

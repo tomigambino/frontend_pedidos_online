@@ -15,6 +15,12 @@ const TABS: { label: string; status?: OrderStatus; hoverClass: string }[] = [
   { label: 'No Retirados', status: 'NO_RETIRADO', hoverClass: 'hover:bg-gray-100' },
 ];
 
+// En el celular la fila se desliza; si no, su ancho desacomoda toda la página.
+const ROW_CLASS =
+  '-mx-4 flex items-center gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0';
+const PILL_CLASS =
+  'min-h-10 shrink-0 whitespace-nowrap px-3.5 rounded-full text-sm font-semibold flex items-center gap-1.5 transition-all active:scale-95';
+
 function formatShort(date: string) {
   const [, month, day] = date.split('-').map(Number);
   return `${day} ${MONTHS_SHORT[month - 1]}`;
@@ -55,7 +61,7 @@ export function PedidosFiltersBar({
 
   return (
     <div>
-      <div className="relative group max-w-md w-full mb-6">
+      <div className="relative group max-w-md w-full mb-3">
         <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-muted group-focus-within:text-primary transition-colors">
           search
         </span>
@@ -68,13 +74,13 @@ export function PedidosFiltersBar({
         />
       </div>
 
-      <div className="flex items-center gap-2 mb-6">
+      <div className={`${ROW_CLASS} mb-1`}>
         <button
           type="button"
           onClick={() => { setPickerOpen(false); resetToToday(); }}
-          className={`whitespace-nowrap px-3 py-1.5 rounded-full text-sm font-semibold flex items-center gap-1.5 transition-all active:scale-95 ${
+          className={`${PILL_CLASS} ${
             isToday
-              ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/20'
+              ? 'bg-primary text-primary-foreground border border-transparent'
               : 'bg-white border border-gray-100 text-foreground hover:bg-rose-50'
           }`}
         >
@@ -83,9 +89,9 @@ export function PedidosFiltersBar({
         <button
           type="button"
           onClick={() => { setPickerOpen(false); showAll(); }}
-          className={`whitespace-nowrap px-3 py-1.5 rounded-full text-sm font-semibold flex items-center gap-1.5 transition-all active:scale-95 ${
+          className={`${PILL_CLASS} ${
             isAll
-              ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/20'
+              ? 'bg-primary text-primary-foreground border border-transparent'
               : 'bg-white border border-gray-100 text-foreground hover:bg-gray-100'
           }`}
         >
@@ -94,9 +100,9 @@ export function PedidosFiltersBar({
         <button
           type="button"
           onClick={() => setPickerOpen((o) => !o)}
-          className={`whitespace-nowrap px-3 py-1.5 rounded-full text-sm font-semibold flex items-center gap-1.5 transition-all active:scale-95 ${
+          className={`${PILL_CLASS} ${
             !isToday && !isAll
-              ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/20'
+              ? 'bg-primary text-primary-foreground border border-transparent'
               : 'bg-white border border-gray-100 text-foreground hover:bg-gray-50'
           }`}
         >
@@ -106,7 +112,7 @@ export function PedidosFiltersBar({
       </div>
 
       {pickerOpen && (
-        <div className="flex flex-wrap items-center gap-3 bg-white border border-gray-100 rounded-xl px-4 py-3 shadow-sm mb-6">
+        <div className="flex flex-wrap items-center gap-3 bg-white border border-gray-100 rounded-xl px-4 py-3 shadow-sm my-3">
           <label className="flex flex-col gap-1">
             <span className="text-xs font-semibold text-muted uppercase tracking-wider">Desde</span>
             <input
@@ -129,7 +135,7 @@ export function PedidosFiltersBar({
         </div>
       )}
 
-      <nav className="flex gap-2 pb-4 mb-6">
+      <nav aria-label="Filtrar por estado" className={`${ROW_CLASS} mb-4 md:mb-6`}>
         {TABS.map((tab) => {
           const active = status === tab.status;
           const count = tab.status ? counts[tab.status] ?? 0 : totalCount;
@@ -138,9 +144,9 @@ export function PedidosFiltersBar({
               key={tab.label}
               type="button"
               onClick={() => setStatus(tab.status)}
-              className={`whitespace-nowrap px-3 py-1.5 rounded-full text-sm font-semibold flex items-center gap-1.5 transition-all active:scale-95 ${
+              className={`${PILL_CLASS} ${
                 active
-                  ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/20'
+                  ? 'bg-primary text-primary-foreground border border-transparent'
                   : `bg-white border border-gray-100 text-foreground ${tab.hoverClass}`
               }`}
             >

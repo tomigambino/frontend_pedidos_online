@@ -95,15 +95,15 @@ export function OrderCard({
   return (
     <>
       <article
-      className={`rounded-xl p-4 sm:p-6 flex flex-col gap-6 transition-all duration-300 ${
+      className={`rounded-xl p-4 sm:p-5 flex flex-col gap-4 transition-all duration-300 ${
         isTerminal
           ? 'bg-slate-50/50 opacity-75 border border-dashed border-gray-100'
           : 'bg-white border border-gray-100 shadow-sm group hover:shadow-lg hover:translate-y-[-4px]'
       }`}
     >
-      <div className="flex justify-between items-start gap-4 pb-5 border-b border-gray-50">
+      <div className="flex justify-between items-start gap-4 pb-3 border-b border-gray-100">
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mb-2">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mb-1">
             <span className="text-xl font-extrabold text-foreground">
               {formatOrderCode(order)}
             </span>
@@ -112,15 +112,6 @@ export function OrderCard({
             >
               {STATUS_LABELS[order.status]}
             </span>
-            <button
-              type="button"
-              onClick={() => onPrint(order)}
-              aria-label="Imprimir comanda"
-              title="Imprimir comanda o recibo"
-              className="w-8 h-8 rounded-full bg-black/5 text-muted flex items-center justify-center transition-colors hover:text-primary"
-            >
-              <span className="material-symbols-outlined text-lg">print</span>
-            </button>
           </div>
           <p className="text-sm font-medium text-muted flex items-center gap-1.5">
             <span className="material-symbols-outlined text-lg">schedule</span>
@@ -129,7 +120,7 @@ export function OrderCard({
               : formatDateTime(order.createdAt)}
           </p>
           {order.desiredDeliveryTime && (
-            <p className="mt-2 text-sm font-bold text-primary flex items-center gap-1.5">
+            <p className="mt-1 text-sm font-bold text-primary flex items-center gap-1.5">
               <span className="material-symbols-outlined text-lg">alarm</span>
               {order.deliveryType === 'RETIRO_LOCAL' ? 'Retiro programado' : 'Entrega programada'}:{' '}
               {formatDateTime(order.desiredDeliveryTime)}
@@ -147,34 +138,47 @@ export function OrderCard({
       </div>
 
       <div className="flex-1">
-        <h3 className="text-lg font-semibold text-foreground mb-2">{order.customer.name}</h3>
-        <div className="mb-4 space-y-1 text-sm text-muted">
-          <a
-            href={`tel:${order.customer.phone.replace(/[^\d+]/g, '')}`}
-            className="w-fit flex items-center gap-1.5 hover:text-primary transition-colors"
+        <div className="flex items-start justify-between gap-3">
+          <div className="mb-3 min-w-0 space-y-0.5 text-sm text-muted">
+            <h3 className="text-lg font-semibold leading-tight break-words text-foreground">
+              {order.customer.name}
+            </h3>
+            <a
+              href={`tel:${order.customer.phone.replace(/[^\d+]/g, '')}`}
+              className="w-fit flex items-center gap-1.5 hover:text-primary transition-colors"
+            >
+              <span className="material-symbols-outlined text-lg">call</span>
+              {order.customer.phone}
+            </a>
+            {address && (
+              <p className="flex items-start gap-1.5">
+                <span className="material-symbols-outlined text-lg">location_on</span>
+                <span className="min-w-0 break-words">{address}</span>
+              </p>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => onPrint(order)}
+            aria-label="Imprimir comanda"
+            title="Imprimir comanda o recibo"
+            className="size-10 shrink-0 rounded-full bg-black/5 text-muted flex items-center justify-center transition-colors hover:text-primary"
           >
-            <span className="material-symbols-outlined text-lg">call</span>
-            {order.customer.phone}
-          </a>
-          {address && (
-            <p className="flex items-start gap-1.5">
-              <span className="material-symbols-outlined text-lg">location_on</span>
-              <span className="min-w-0 break-words">{address}</span>
-            </p>
-          )}
+            <span className="material-symbols-outlined text-xl" aria-hidden="true">print</span>
+          </button>
         </div>
-        <ul className="space-y-2 text-sm text-muted">
+        <ul className="space-y-1 text-base font-medium text-foreground">
           {order.items.map((item) => (
-            <li key={item.id} className="flex items-center gap-2">
-              <span className="font-bold text-foreground">{item.quantity}x</span>
-              {item.name}
+            <li key={item.id} className="flex items-start gap-2">
+              <span className="shrink-0 font-extrabold">{item.quantity}x</span>
+              <span className="min-w-0 break-words">{item.name}</span>
             </li>
           ))}
         </ul>
         {order.notes && (
-          <p className="mt-4 flex items-center gap-2 text-sm font-medium italic text-primary bg-primary/5 px-3 py-2 rounded-lg">
-            <span className="material-symbols-outlined text-base">warning</span>
-            {order.notes}
+          <p className="mt-3 flex items-start gap-2 rounded-lg border border-amber-400 bg-amber-100 px-3 py-2 text-base font-semibold text-amber-950">
+            <span className="material-symbols-outlined text-xl" aria-hidden="true">warning</span>
+            <span className="min-w-0 break-words">{order.notes}</span>
           </p>
         )}
       </div>
@@ -187,10 +191,6 @@ export function OrderCard({
               <dd className="font-medium text-foreground">{line.value}</dd>
             </div>
           ))}
-          <div className="flex justify-between gap-4 font-bold text-foreground">
-            <dt>Total</dt>
-            <dd>{formatPrice(order.total)}</dd>
-          </div>
         </dl>
       )}
 
@@ -202,7 +202,7 @@ export function OrderCard({
 
       {order.status === 'PENDIENTE' && !isScheduled && (
         <OrderEstimate
-          label="Demora al confirmar"
+          label="Demora"
           value={minutes > 0 ? formatDelay(minutes) : 'Sin estimar'}
           canSubtract={minutes > 10}
           disabled={saving}
