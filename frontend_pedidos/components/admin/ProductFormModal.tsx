@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import type { ProductResponseDto } from '@/lib/api/products';
+import { ImageActions } from '@/components/admin/ImageActions';
 import { createProduct, deleteProductImage, updateProduct } from '@/lib/api/products';
 import type { CategoryResponseDto } from '@/lib/api/categories';
 
@@ -84,7 +85,8 @@ export function ProductFormModal({
     if (imageFile) {
       if (previewUrl?.startsWith('blob:')) URL.revokeObjectURL(previewUrl);
       setImageFile(null);
-      setPreviewUrl(null);
+      // Descartar la foto nueva vuelve a la guardada, si no se había quitado.
+      setPreviewUrl(markedForDeletion ? null : (product?.imageUrl ?? null));
       if (fileInputRef.current) fileInputRef.current.value = '';
       return;
     }
@@ -158,25 +160,23 @@ export function ProductFormModal({
               className="hidden"
             />
             {previewUrl ? (
-              <div className="relative w-full h-28 rounded-lg overflow-hidden border border-black/15">
-                <Image
-                  src={previewUrl}
-                  alt="Vista previa"
-                  fill
-                  unoptimized={previewUrl.startsWith('blob:')}
-                  className="object-cover"
+              <>
+                <div className="relative w-full h-28 rounded-lg overflow-hidden border border-black/15">
+                  <Image
+                    src={previewUrl}
+                    alt="Vista previa"
+                    fill
+                    unoptimized={previewUrl.startsWith('blob:')}
+                    className="object-cover"
+                  />
+                </div>
+                <ImageActions
+                  name="foto"
+                  onChange={() => fileInputRef.current?.click()}
+                  onRemove={handleRemoveImage}
+                  disabled={saving}
                 />
-                {!saving && (
-                  <button
-                    type="button"
-                    onClick={handleRemoveImage}
-                    className="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-black/80 transition-colors"
-                    aria-label="Quitar imagen"
-                  >
-                    <span className="material-symbols-outlined text-base">close</span>
-                  </button>
-                )}
-              </div>
+              </>
             ) : (
               <button
                 type="button"
