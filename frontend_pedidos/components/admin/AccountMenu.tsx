@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { ChangePasswordModal } from '@/components/admin/ChangePasswordModal';
 import { ConfirmModal } from '@/components/admin/ConfirmModal';
 import { Toast, useToast } from '@/components/admin/Toast';
 import { logout, logoutAll } from '@/lib/api/auth';
@@ -9,6 +10,7 @@ import { logout, logoutAll } from '@/lib/api/auth';
 export function AccountMenu({ email }: { email: string }) {
   const [open, setOpen] = useState(false);
   const [confirmAll, setConfirmAll] = useState(false);
+  const [changingPassword, setChangingPassword] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const { toast, show } = useToast();
 
@@ -58,6 +60,17 @@ export function AccountMenu({ email }: { email: string }) {
       {open && (
         <div className="absolute right-0 top-full mt-3 w-72 rounded-xl bg-white border border-black/10 shadow-lg overflow-hidden">
           <p className="px-4 py-3 text-xs text-muted border-b border-black/5 truncate">{email}</p>
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              setChangingPassword(true);
+            }}
+            className={itemClass}
+          >
+            <span className="material-symbols-outlined text-xl text-muted">key</span>
+            Cambiar contraseña
+          </button>
           <button type="button" onClick={() => leave(logout)} className={itemClass}>
             <span className="material-symbols-outlined text-xl text-muted">logout</span>
             Cerrar sesión
@@ -76,6 +89,18 @@ export function AccountMenu({ email }: { email: string }) {
         </div>
       )}
 
+      {changingPassword &&
+        createPortal(
+          <ChangePasswordModal
+            email={email}
+            onClose={() => setChangingPassword(false)}
+            onSaved={() => {
+              setChangingPassword(false);
+              show('Contraseña cambiada');
+            }}
+          />,
+          document.body,
+        )}
       {confirmAll &&
         createPortal(
           <ConfirmModal

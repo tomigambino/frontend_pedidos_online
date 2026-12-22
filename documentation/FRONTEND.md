@@ -74,7 +74,7 @@ app/
 - `lib/api/client.ts`: todas las llamadas usan `credentials: 'include'` para enviar la cookie automáticamente.
 - `app/(admin)/admin/(protected)/layout.tsx`: Server Component que usa `requireAdminSession()` (`lib/admin-session.ts`), que lee la cookie del request y llama `getMe`. Con un 401 → `redirect('/admin/login')`. Cualquier otra falla muestra `AdminError`, con un botón para reintentar (`error.tsx` en `admin/` y en `(protected)/`).
 - `AdminSessionProvider` (client) expone `AdminSession` (email, tenantSlug, tenantName) vía contexto a todo el panel admin.
-- `AccountMenu` (encabezado del panel): cerrar sesión en este dispositivo o en todos. Al salir se recarga la página, para no dejar datos en memoria.
+- `AccountMenu` (encabezado del panel): cambiar la contraseña (`ChangePasswordModal`), que cierra las demás sesiones, y cerrar sesión en este dispositivo o en todos. Al salir se recarga la página, para no dejar datos en memoria.
 
 ---
 
