@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import Image from 'next/image';
+import { ConfirmModal } from '@/components/admin/ConfirmModal';
 import { CashAmountField } from '@/components/ui/CashAmountField';
 import {
   createPanelOrder,
@@ -48,6 +49,7 @@ export function CreateOrderModal({
   const [deliveryType, setDeliveryType] = useState<DeliveryType>('RETIRO_LOCAL');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('EFECTIVO');
   const [cashAmount, setCashAmount] = useState<number | null>(null);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<{
@@ -231,6 +233,16 @@ export function CreateOrderModal({
 
   const canSubmit = selectedItems.length > 0 && !submitting;
 
+  const hasData =
+    totalUnits > 0 ||
+    cashAmount !== null ||
+    [name, phone, address, notes, deliveryNotes].some((value) => value.trim() !== '');
+
+  function requestClose() {
+    if (hasData) setConfirmDiscard(true);
+    else onClose();
+  }
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-end md:items-center justify-center"
@@ -239,14 +251,14 @@ export function CreateOrderModal({
     >
       <div
         className="absolute inset-0 bg-black/40 backdrop-blur-sm"
-        onClick={submitting ? undefined : onClose}
+        onClick={submitting ? undefined : requestClose}
       />
       <div className="relative w-full max-w-2xl bg-white rounded-t-xl md:rounded-xl shadow-lg flex flex-col overflow-hidden antialiased max-h-[92vh]">
         <div className="flex items-center justify-between px-5 py-4 border-b border-black/10 bg-white shrink-0">
           <h2 className="text-lg font-bold text-foreground">Nuevo pedido</h2>
           <button
             type="button"
-            onClick={onClose}
+            onClick={requestClose}
             disabled={submitting}
             className="w-8 h-8 rounded-full bg-black/5 text-muted hover:text-primary transition-colors flex items-center justify-center disabled:opacity-40"
             aria-label="Cerrar"
@@ -604,7 +616,7 @@ export function CreateOrderModal({
         <div className="px-5 py-4 border-t border-black/10 bg-white shrink-0 flex items-center gap-3">
           <button
             type="button"
-            onClick={onClose}
+            onClick={requestClose}
             disabled={submitting}
             className="flex-1 h-11 flex items-center justify-center text-sm font-semibold text-primary bg-transparent border border-primary rounded-lg hover:bg-primary/10 active:scale-95 transition-all disabled:opacity-40"
           >
@@ -629,6 +641,16 @@ export function CreateOrderModal({
           </button>
         </div>
       </div>
+      {confirmDiscard && (
+        <ConfirmModal
+          title="Descartar pedido"
+          message="Vas a perder lo que cargaste en este pedido."
+          confirmLabel="Descartar"
+          cancelLabel="Seguir cargando"
+          onConfirm={onClose}
+          onCancel={() => setConfirmDiscard(false)}
+        />
+      )}
     </div>
   );
 }

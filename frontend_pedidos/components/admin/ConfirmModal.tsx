@@ -4,6 +4,7 @@ interface ConfirmModalProps {
   title: string;
   message: string;
   confirmLabel?: string;
+  cancelLabel?: string;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -12,6 +13,7 @@ export function ConfirmModal({
   title,
   message,
   confirmLabel = 'Eliminar',
+  cancelLabel = 'Cancelar',
   onConfirm,
   onCancel,
 }: ConfirmModalProps) {
@@ -26,7 +28,7 @@ export function ConfirmModal({
             onClick={onCancel}
             className="flex-1 h-11 border border-black/15 rounded-lg text-sm font-semibold text-primary hover:bg-primary/10 transition-colors"
           >
-            Cancelar
+            {cancelLabel}
           </button>
           <button
             type="button"

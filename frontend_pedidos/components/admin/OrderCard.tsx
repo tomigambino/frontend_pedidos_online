@@ -10,7 +10,7 @@ import {
   type OrderResponseDto,
   type OrderStatus,
 } from '@/lib/api/orders';
-import { ACTIONS, VARIANT_CLASSES } from '@/lib/order-actions';
+import { ACTIONS, VARIANT_CLASSES, type OrderAction } from '@/lib/order-actions';
 import {
   DELIVERY_LABELS,
   STATUS_BADGE_CLASSES,
@@ -21,6 +21,7 @@ import { formatDelay, getDelay } from '@/lib/utils/delay';
 import { formatClock, formatDateTime, formatElapsed, formatPrice } from '@/lib/utils/format';
 import { getTotalLines } from '@/lib/utils/order-totals';
 import { formatOrderCode } from '@/lib/utils/order-code';
+import { ConfirmModal } from '@/components/admin/ConfirmModal';
 import { Toast, useToast } from '@/components/admin/Toast';
 import { OrderEstimate } from '@/components/admin/OrderEstimate';
 import { OrderPayment } from '@/components/admin/OrderPayment';
@@ -42,6 +43,7 @@ export function OrderCard({
   onPrint: (order: OrderResponseDto) => void;
 }) {
   const [loadingNext, setLoadingNext] = useState<OrderStatus | null>(null);
+  const [toConfirm, setToConfirm] = useState<OrderAction | null>(null);
   const [saving, setSaving] = useState(false);
   const [minutes, setMinutes] = useState(() => getDelay(tenant, order.deliveryType));
   const [sendingWa, setSendingWa] = useState(false);
@@ -238,7 +240,7 @@ export function OrderCard({
               key={action.next}
               type="button"
               disabled={saving}
-              onClick={() => handleAction(action.next)}
+              onClick={() => (action.confirm ? setToConfirm(action) : handleAction(action.next))}
               className={`${VARIANT_CLASSES[action.variant]} ${
                 action.variant === 'danger'
                   ? 'flex-shrink-0 px-3 gap-1.5 text-sm'
@@ -278,6 +280,19 @@ export function OrderCard({
         </div>
       )}
     </article>
+      {toConfirm?.confirm && (
+        <ConfirmModal
+          title={toConfirm.confirm.title}
+          message={`${formatOrderCode(order)} de ${order.customer.name}. ${toConfirm.confirm.message}`}
+          confirmLabel={toConfirm.confirm.label}
+          cancelLabel="Volver"
+          onConfirm={() => {
+            setToConfirm(null);
+            void handleAction(toConfirm.next);
+          }}
+          onCancel={() => setToConfirm(null)}
+        />
+      )}
       <Toast toast={toast} />
     </>
   );

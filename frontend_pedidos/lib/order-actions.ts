@@ -7,19 +7,43 @@ export interface OrderAction {
   next: OrderStatus;
   variant: OrderActionVariant;
   icon: string;
+  /** Pregunta antes de una acción que no se puede deshacer. */
+  confirm?: { title: string; message: string; label: string };
 }
+
+const CANCEL: OrderAction = {
+  label: 'Cancelar',
+  next: 'CANCELADO',
+  variant: 'danger',
+  icon: 'close',
+  confirm: {
+    title: 'Cancelar pedido',
+    message: 'El pedido queda cancelado y no se puede volver atrás.',
+    label: 'Cancelar pedido',
+  },
+};
 
 export const ACTIONS: Record<OrderStatus, OrderAction[]> = {
   PENDIENTE: [
-    { label: 'Cancelar', next: 'CANCELADO', variant: 'danger', icon: 'close' },
+    CANCEL,
     { label: 'Confirmar', next: 'EN_PREPARACION', variant: 'primary', icon: 'play_arrow' },
   ],
   EN_PREPARACION: [
-    { label: 'Cancelar', next: 'CANCELADO', variant: 'danger', icon: 'close' },
+    CANCEL,
     { label: 'Listo', next: 'LISTO', variant: 'success', icon: 'done_all' },
   ],
   LISTO: [
-    { label: 'No retirado', next: 'NO_RETIRADO', variant: 'danger', icon: 'block' },
+    {
+      label: 'No retirado',
+      next: 'NO_RETIRADO',
+      variant: 'danger',
+      icon: 'block',
+      confirm: {
+        title: 'Marcar como no retirado',
+        message: 'El pedido se cierra como no retirado y no se puede volver atrás.',
+        label: 'No retirado',
+      },
+    },
     { label: 'Entregar', next: 'ENTREGADO', variant: 'success', icon: 'delivery_dining' },
   ],
   ENTREGADO: [],
