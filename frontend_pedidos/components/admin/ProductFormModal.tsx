@@ -24,7 +24,10 @@ export function ProductFormModal({
   const isEdit = !!product;
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState(product?.name ?? '');
-  const [categoryId, setCategoryId] = useState(product?.categoryId ?? '');
+  // Si su categoría se borró, hay que elegir otra para poder guardar.
+  const [categoryId, setCategoryId] = useState(
+    categories.some((c) => c.id === product?.categoryId) ? (product?.categoryId ?? '') : '',
+  );
   const [price, setPrice] = useState(() => {
     const value = product?.price?.toString() ?? '';
     return value ? Number(value).toLocaleString('es-AR') : '';
@@ -128,7 +131,7 @@ export function ProductFormModal({
         className="absolute inset-0 bg-black/40 backdrop-blur-sm"
         onClick={saving ? undefined : onClose}
       />
-      <div className="relative w-full max-w-lg bg-white rounded-t-xl md:rounded-xl shadow-lg flex flex-col overflow-hidden antialiased">
+      <div className="relative w-full max-w-lg bg-white rounded-t-xl md:rounded-xl shadow-lg flex flex-col overflow-hidden antialiased max-h-[92dvh]">
         <div className="flex items-center justify-between px-5 py-4 border-b border-black/10 bg-white shrink-0">
           <h2 className="text-lg font-bold text-foreground">
             {isEdit ? 'Editar Producto' : 'Nuevo Producto'}
@@ -217,7 +220,7 @@ export function ProductFormModal({
                   className="w-full h-11 px-4 appearance-none bg-white border border-black/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-foreground pr-10"
                 >
                   <option value="" disabled>
-                    Selecciona una categoría
+                    Elegí una categoría
                   </option>
                   {categories.map((c) => (
                     <option key={c.id} value={c.id}>

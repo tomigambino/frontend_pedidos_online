@@ -47,7 +47,7 @@ export function CategoryFormModal({ slug, category, onClose, onSaved }: Category
         className="absolute inset-0 bg-black/40 backdrop-blur-sm"
         onClick={saving ? undefined : onClose}
       />
-      <div className="relative w-full max-w-lg bg-white rounded-t-xl md:rounded-xl shadow-lg flex flex-col overflow-hidden antialiased">
+      <div className="relative w-full max-w-lg bg-white rounded-t-xl md:rounded-xl shadow-lg flex flex-col overflow-hidden antialiased max-h-[92dvh]">
         <div className="flex items-center justify-between px-5 py-4 border-b border-black/10 bg-white shrink-0">
           <h2 className="text-lg font-bold text-foreground">
             {isEdit ? 'Editar Categoría' : 'Nueva Categoría'}
