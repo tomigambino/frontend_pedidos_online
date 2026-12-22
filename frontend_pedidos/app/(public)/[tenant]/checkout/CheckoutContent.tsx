@@ -241,7 +241,7 @@ export function CheckoutContent({
               </div>
               <div>
                 <label className="block text-sm font-semibold text-[var(--color-muted)] mb-2">
-                  Teléfono de contacto
+                  Teléfono (con código de área)
                 </label>
                 <div className="relative">
                   <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)] material-symbols-outlined">
@@ -252,7 +252,7 @@ export function CheckoutContent({
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     maxLength={20}
-                    placeholder="Con código de área: 11 2345 6789"
+                    placeholder="Ej: 11 2345 6789"
                     type="tel"
                     className="w-full h-12 rounded-xl border border-gray-200 pl-12 pr-4 text-[var(--color-foreground)] text-base outline-none focus:border-[var(--color-primary)] focus:ring-1 focus:ring-[var(--color-primary)] transition-colors"
                   />
