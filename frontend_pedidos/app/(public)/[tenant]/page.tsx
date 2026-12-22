@@ -46,97 +46,102 @@ export default async function MenuPage({
   return (
     <>
       <ActiveOrderBanner slug={slug} />
-      <main className={`w-full ${tenant.secondaryColor ? 'bg-[var(--color-secondary)]/10' : 'bg-gray-50'}`}>
-        <section className="relative min-h-[520px] w-full flex flex-col justify-end overflow-hidden">
-          <div className="absolute inset-0 z-0">
-            {tenant.banner ? (
+      <main className={`min-h-screen w-full pb-8 ${tenant.secondaryColor ? 'bg-[var(--color-secondary)]/10' : 'bg-gray-50'}`}>
+        <div className="relative h-44 w-full overflow-hidden md:h-72">
+          {tenant.banner ? (
+            <Image
+              src={tenant.banner}
+              alt=""
+              fill
+              preload
+              sizes="100vw"
+              className="object-cover"
+            />
+          ) : (
+            <div className="h-full w-full bg-gradient-to-br from-[var(--color-primary)] to-[var(--color-secondary)]" />
+          )}
+        </div>
+
+        <section className="relative mx-auto -mt-12 flex w-full max-w-xl flex-col items-center px-4 text-center">
+          <div className="flex size-24 items-center justify-center rounded-3xl bg-white p-3 shadow-md">
+            {tenant.logo ? (
               <Image
-                src={tenant.banner}
-                alt={tenant.name}
-                fill
-                preload
-                sizes="100vw"
-                className="object-cover"
+                src={tenant.logo}
+                alt=""
+                width={96}
+                height={96}
+                className="h-full w-full object-contain"
               />
             ) : (
-              <div className="w-full h-full bg-gradient-to-br from-[var(--color-primary)] to-[var(--color-secondary)]" />
-            )}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-black/10" />
-          </div>
-          <div className="relative z-10 w-full max-w-7xl mx-auto px-6 pt-12 pb-12 text-white flex flex-col items-center text-center">
-            <div className="w-24 h-24 bg-white rounded-3xl p-4 shadow-xl mb-6 flex items-center justify-center drop-shadow-md shadow-md">
-              {tenant.logo ? (
-                <Image
-                  src={tenant.logo}
-                  alt={tenant.name}
-                  width={96}
-                  height={96}
-                  className="w-full h-full object-contain"
-                />
-              ) : (
-                <span
-                  className="material-symbols-outlined text-[var(--color-primary)] text-5xl"
-                  style={{ fontVariationSettings: '"FILL" 1' }}
-                >
-                  store
-                </span>
-              )}
-            </div>
-            <h1 className="text-4xl font-bold mb-2 drop-shadow-md">{tenant.name}</h1>
-            {tenant.description && (
-              <p className="text-lg text-white/90 mb-6 max-w-md">{tenant.description}</p>
-            )}
-            <div className="flex flex-wrap items-center justify-center gap-4 mb-10">
-              <StatusBadge isOpen={tenant.isOpen} scheduleLabel={scheduleLabel} />
-            </div>
-            <a
-              href={`/${slug}/info`}
-              className="block -mt-8 mb-8 text-white/70 hover:text-white text-sm font-medium transition-colors underline underline-offset-4"
-            >
-              Ver info del negocio
-            </a>
-            <a
-              className="group relative inline-flex items-center justify-center px-10 py-4 font-semibold text-lg text-white bg-[var(--color-primary)] rounded-xl overflow-hidden shadow-lg transition-all duration-300 active:scale-95"
-              href={`/${slug}/menu`}
-            >
-              <span className="relative z-10 flex items-center gap-2">
-                Ver Menú
-                <span className="material-symbols-outlined transition-transform group-hover:translate-x-1">
-                  arrow_forward
-                </span>
+              <span
+                className="material-symbols-outlined text-5xl text-[var(--color-primary)]"
+                style={{ fontVariationSettings: '"FILL" 1' }}
+                aria-hidden="true"
+              >
+                store
               </span>
-            </a>
+            )}
           </div>
+          <h1 className="mt-3 max-w-full text-3xl font-bold leading-tight break-words text-[var(--color-foreground)]">
+            {tenant.name}
+          </h1>
+          {tenant.description && (
+            <p className="mt-1 text-base text-[var(--color-muted)]">{tenant.description}</p>
+          )}
+          <div className="mt-3">
+            <StatusBadge isOpen={tenant.isOpen} scheduleLabel={scheduleLabel} />
+          </div>
+          <a
+            href={`/${slug}/menu`}
+            className="mt-5 flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-[var(--color-primary)] text-lg font-bold text-[var(--color-primary-foreground)] shadow-lg transition-transform active:scale-[0.98]"
+          >
+            Ver menú
+            <span className="material-symbols-outlined" aria-hidden="true">
+              arrow_forward
+            </span>
+          </a>
+          <a
+            href={`/${slug}/info`}
+            className="mt-1 flex min-h-11 items-center text-sm font-medium text-[var(--color-muted)] underline underline-offset-4 transition-colors hover:text-[var(--color-foreground)]"
+          >
+            Ver info del negocio
+          </a>
         </section>
 
-        <section className="max-w-7xl mx-auto px-4 py-8" id="menu">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="grid grid-cols-2 gap-4 md:col-span-3">
+        {categories.length > 0 && (
+          <section className="mx-auto mt-3 w-full max-w-xl px-4" id="menu">
+            <ul className="divide-y divide-gray-100 overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm">
               {categories.map((category) => (
-                <a
-                  key={category.id}
-                  href={`/${slug}/menu#section-${category.id}`}
-                  className="bg-white rounded-xl p-5 border border-gray-100 shadow-sm flex flex-col items-center text-center gap-3 cursor-pointer hover:shadow-md hover:border-[var(--color-primary)] transition-shadow"
-                >
-                  <div className="bg-[var(--color-primary)]/10 rounded-lg p-3">
-                    <span className="material-symbols-outlined text-[var(--color-primary)]">
+                <li key={category.id}>
+                  <a
+                    href={`/${slug}/menu#section-${category.id}`}
+                    className="flex min-h-14 items-center gap-3 px-4 py-2 transition-colors hover:bg-gray-50 active:bg-gray-100"
+                  >
+                    <span
+                      className="material-symbols-outlined shrink-0 text-[var(--color-primary)]"
+                      aria-hidden="true"
+                    >
                       {CATEGORY_ICONS[category.name] ?? 'restaurant_menu'}
                     </span>
-                  </div>
-                  <div className="flex flex-col">
-                    <span className="font-semibold text-lg text-[var(--color-foreground)]">
+                    <span className="min-w-0 flex-1 text-base font-semibold break-words text-[var(--color-foreground)]">
                       {category.name}
                     </span>
-                    <span className="text-[var(--color-muted)] text-sm">
+                    <span className="shrink-0 text-sm text-[var(--color-muted)]">
                       {category.productCount}{' '}
                       {category.productCount === 1 ? 'opción' : 'opciones'}
                     </span>
-                  </div>
-                </a>
+                    <span
+                      className="material-symbols-outlined shrink-0 text-[var(--color-muted)]"
+                      aria-hidden="true"
+                    >
+                      chevron_right
+                    </span>
+                  </a>
+                </li>
               ))}
-            </div>
-          </div>
-        </section>
+            </ul>
+          </section>
+        )}
       </main>
     </>
   );
