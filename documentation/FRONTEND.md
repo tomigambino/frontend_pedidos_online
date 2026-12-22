@@ -72,7 +72,7 @@ app/
 
 - **Cookie HttpOnly** seteada por el backend en `/auth/login` y `/auth/register`.
 - `lib/api/client.ts`: todas las llamadas usan `credentials: 'include'` para enviar la cookie automáticamente.
-- `app/(admin)/admin/(protected)/layout.tsx`: Server Component que llama `getMe(cookie)` (lee cookie del request y la reenvía al backend). Si falla → `redirect('/admin/login')`.
+- `app/(admin)/admin/(protected)/layout.tsx`: Server Component que usa `requireAdminSession()` (`lib/admin-session.ts`), que lee la cookie del request y llama `getMe`. Con un 401 → `redirect('/admin/login')`. Cualquier otra falla muestra `AdminError`, con un botón para reintentar (`error.tsx` en `admin/` y en `(protected)/`).
 - `AdminSessionProvider` (client) expone `AdminSession` (email, tenantSlug, tenantName) vía contexto a todo el panel admin.
 - `AccountMenu` (encabezado del panel): cerrar sesión en este dispositivo o en todos. Al salir se recarga la página, para no dejar datos en memoria.
 
@@ -160,6 +160,7 @@ Archivos: `app/(admin)/admin/(protected)/pedidos/page.tsx` + `components/admin/P
   - `EN_PREPARACION` → `LISTO` / `CANCELADO`
   - `LISTO` → `ENTREGADO` / `NO_RETIRADO`
   - Terminales (`ENTREGADO`, `CANCELADO`, `NO_RETIRADO`) → sin acciones.
+  - `CANCELADO` y `NO_RETIRADO` piden confirmación antes, porque no se pueden deshacer.
 
 ---
 
@@ -179,7 +180,7 @@ Archivos en `app/(admin)/admin/(protected)/configuracion/`: `config-manager.tsx`
 | Excepciones | `excepciones` | Fechas puntuales abierto/cerrado (ExceptionsSection) |
 | Link del Menú | `menu-link` | URL pública copiable (MenuLinkSection) y QR con vista previa y descarga en PDF o imagen (`menu-qr.tsx`) |
 
-**Edición por sección**: botón "Editar" → formulario inline → "Guardar cambios" / "Cancelar" (revierte solo esa sección).
+**Edición por sección**: botón "Editar" → formulario inline → "Guardar cambios" / "Cancelar" (revierte solo esa sección). Se envían solo los campos de la sección editada (`SECTION_FIELDS`). Abrir otra con cambios sin guardar pide confirmación.
 
 **Subida/borrado logo y banner**: `updateTenant` (multipart) + `deleteTenantLogo/Banner`. Previews `blob:` locales antes de guardar.
 
