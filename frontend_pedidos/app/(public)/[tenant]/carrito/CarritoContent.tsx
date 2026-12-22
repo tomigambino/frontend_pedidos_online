@@ -5,9 +5,11 @@ import { useRouter } from 'next/navigation';
 import { ClosedNotice } from '@/components/public/ClosedNotice';
 import { PublicHeader } from '@/components/public/PublicHeader';
 import { PublicBottomNav } from '@/components/public/PublicBottomNav';
+import { QuantityStepper } from '@/components/public/QuantityStepper';
 import { useCart } from '@/lib/context/CartContext';
 import { type TenantConfigResponseDto } from '@/lib/api/tenants';
 import { formatPrice } from '@/lib/utils/format';
+import { isValidImageUrl } from '@/lib/utils/image';
 
 export function CarritoContent({
   slug,
@@ -65,64 +67,45 @@ export function CarritoContent({
             {items.map((item) => (
               <div
                 key={item.productId}
-                className="bg-white rounded-xl p-4 shadow-[0px_4px_20px_rgba(0,0,0,0.05)] flex gap-4 items-center border border-gray-50"
+                className="bg-white rounded-xl p-4 shadow-[0px_4px_20px_rgba(0,0,0,0.05)] flex gap-3 items-start border border-gray-50"
               >
-                <div className="w-20 h-20 rounded-lg overflow-hidden flex-shrink-0 bg-gray-100 flex items-center justify-center">
-                  {item.imageUrl ? (
-                    <Image
-                      src={item.imageUrl}
-                      alt={item.name}
-                      width={80}
-                      height={80}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <span className="material-symbols-outlined text-[var(--color-muted)] text-3xl">
-                      restaurant
-                    </span>
-                  )}
-                </div>
-                <div className="flex-grow min-w-0">
-                  <h3 className="text-[var(--color-foreground)] text-base font-bold leading-tight line-clamp-2">
-                    {item.name}
-                  </h3>
-                  <p className="text-sm text-[var(--color-muted)] mt-1">
-                    {formatPrice(item.price)} × {item.quantity} ={' '}
-                    <span className="text-[var(--color-foreground)] font-bold">
+                {isValidImageUrl(item.imageUrl) && (
+                  <Image
+                    src={item.imageUrl}
+                    alt={item.name}
+                    width={64}
+                    height={64}
+                    className="size-16 shrink-0 rounded-lg object-cover"
+                  />
+                )}
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h3 className="text-[var(--color-foreground)] text-base font-bold leading-tight break-words">
+                        {item.name}
+                      </h3>
+                      <p className="text-sm text-[var(--color-muted)] mt-1">
+                        {formatPrice(item.price)} c/u
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => removeItem(item.productId)}
+                      aria-label={`Eliminar ${item.name} del carrito`}
+                      className="-mr-2 -mt-2 flex size-11 shrink-0 items-center justify-center text-[var(--color-muted)] hover:text-[var(--color-primary)] transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-[20px]" aria-hidden="true">delete</span>
+                    </button>
+                  </div>
+                  <div className="mt-2 flex items-center justify-between gap-3">
+                    <span className="text-lg font-bold text-[var(--color-foreground)]">
                       {formatPrice(item.price * item.quantity)}
                     </span>
-                  </p>
-                </div>
-                <div className="flex flex-col items-end gap-3 flex-shrink-0">
-                  <button
-                    onClick={() => removeItem(item.productId)}
-                    aria-label={`Eliminar ${item.name} del carrito`}
-                    className="text-[var(--color-muted)] hover:text-[var(--color-primary)] transition-colors"
-                  >
-                    <span className="material-symbols-outlined text-[20px]" aria-hidden="true">delete</span>
-                  </button>
-                  <div className="flex items-center gap-3 bg-gray-50 rounded-full px-2 py-1">
-                    <button
-                      onClick={() =>
-                        item.quantity === 1
-                          ? removeItem(item.productId)
-                          : updateQuantity(item.productId, item.quantity - 1)
-                      }
-                      aria-label={`Disminuir cantidad de ${item.name}`}
-                      className="w-8 h-8 flex items-center justify-center rounded-full bg-white text-[var(--color-primary)] shadow-sm active:scale-90 transition-transform"
-                    >
-                      <span className="material-symbols-outlined text-sm" aria-hidden="true">remove</span>
-                    </button>
-                    <span className="text-base font-bold min-w-[1.5rem] text-center text-[var(--color-foreground)]">
-                      {item.quantity}
-                    </span>
-                    <button
-                      onClick={() => updateQuantity(item.productId, item.quantity + 1)}
-                      aria-label={`Aumentar cantidad de ${item.name}`}
-                      className="w-8 h-8 flex items-center justify-center rounded-full bg-[var(--color-primary)] text-[var(--color-primary-foreground)] shadow-sm active:scale-90 transition-transform"
-                    >
-                      <span className="material-symbols-outlined text-sm" aria-hidden="true">add</span>
-                    </button>
+                    <QuantityStepper
+                      name={item.name}
+                      quantity={item.quantity}
+                      onChange={(quantity) => updateQuantity(item.productId, quantity)}
+                      onRemove={() => removeItem(item.productId)}
+                    />
                   </div>
                 </div>
               </div>
