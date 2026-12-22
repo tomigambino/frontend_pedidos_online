@@ -58,7 +58,7 @@ export function CarritoContent({
 
         <ClosedNotice tenant={tenant} />
 
-        <main className="flex-1 px-4 py-6 pb-32">
+        <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-6 pb-32">
           <h1 className="text-[var(--color-foreground)] text-[24px] font-bold leading-tight tracking-[-0.015em] mb-6">
             Tu Carrito
           </h1>

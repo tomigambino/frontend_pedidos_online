@@ -205,7 +205,7 @@ export function CheckoutContent({
 
       {!error && <ClosedNotice tenant={tenant} />}
 
-      <form onSubmit={handleSubmit} className="flex-1 px-4 py-6 pb-32 max-w-7xl mx-auto w-full">
+      <form onSubmit={handleSubmit} className="flex-1 px-4 py-6 pb-32 max-w-5xl mx-auto w-full">
         <h1 className="text-[var(--color-foreground)] text-[24px] font-bold leading-tight tracking-[-0.015em] mb-6">
           Finalizar pedido
         </h1>

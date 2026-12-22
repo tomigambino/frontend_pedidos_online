@@ -107,7 +107,7 @@ export default async function MenuDigitalPage({
           <CategoryNav categories={allCategories} />
         </PublicHeader>
 
-        <main className="flex-1 pb-44">
+        <main className="mx-auto w-full max-w-5xl flex-1 pb-44">
           <ClosedNotice tenant={tenant} />
           <DelayNotice tenant={tenant} />
           {allCategories.length === 0 ? (
@@ -127,7 +127,7 @@ export default async function MenuDigitalPage({
                     {category.name}
                   </h2>
                   {products.length > 0 ? (
-                    <div className="flex flex-col gap-3 px-4 pb-4">
+                    <div className="grid grid-cols-1 gap-3 px-4 pb-4 md:grid-cols-2 md:gap-4">
                       {products.map((product) => (
                         <ProductCard key={product.id} product={product} isOpen={tenant.isOpen} />
                       ))}

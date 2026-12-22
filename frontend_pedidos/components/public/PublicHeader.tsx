@@ -16,7 +16,7 @@ export function PublicHeader({
 }) {
   return (
     <div className="sticky top-0 z-50 bg-white border-b border-gray-100">
-      <div className="flex items-center p-4 pb-2 justify-between">
+      <div className="mx-auto flex w-full max-w-5xl items-center p-4 pb-2 justify-between">
         <a
           href={backHref}
           aria-label={backLabel}

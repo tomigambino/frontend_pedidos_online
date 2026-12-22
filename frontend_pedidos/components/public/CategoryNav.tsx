@@ -70,7 +70,7 @@ export function CategoryNav({ categories }: { categories: Category[] }) {
   const currentId = activeId ?? (categories[0] ? `section-${categories[0].id}` : null);
 
   return (
-    <div className="flex gap-3 p-3 overflow-x-auto hide-scrollbar">
+    <div className="mx-auto flex w-full max-w-5xl gap-3 px-4 py-3 overflow-x-auto hide-scrollbar">
       {categories.map((cat) => {
         const isActive = currentId === `section-${cat.id}`;
         return (
