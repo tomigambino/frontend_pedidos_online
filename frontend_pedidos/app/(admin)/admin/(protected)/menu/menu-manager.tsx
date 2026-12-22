@@ -1,9 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import Image from 'next/image';
 import { useAdminSession } from '@/components/admin/AdminSessionProvider';
-import { Switch } from '@/components/ui/Switch';
 import {
   activateProduct,
   deleteProduct,
@@ -24,8 +22,10 @@ import { ProductFormModal } from '@/components/admin/ProductFormModal';
 import { CategoryFormModal } from '@/components/admin/CategoryFormModal';
 import { Toast, useToast } from '@/components/admin/Toast';
 import { ConfirmModal } from '@/components/admin/ConfirmModal';
-import { MoveButtons, type MoveControls } from '@/components/admin/MoveButtons';
+import type { MoveControls } from '@/components/admin/MoveButtons';
 import { moveItem } from '@/lib/utils/move-item';
+import { normalizeText } from '@/lib/utils/text';
+import { CategoriesSection, countLabel, EmptyState, ProductsSection } from './menu-sections';
 
 type Tab = 'productos' | 'categorias';
 
@@ -36,6 +36,7 @@ export function MenuManager() {
   const [tab, setTab] = useState<Tab>('productos');
   const [products, setProducts] = useState<ProductResponseDto[]>([]);
   const [categories, setCategories] = useState<CategoryResponseDto[]>([]);
+  const [categoriesLoaded, setCategoriesLoaded] = useState(false);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<ProductResponseDto | null>(null);
@@ -43,6 +44,7 @@ export function MenuManager() {
   const [editingCategory, setEditingCategory] = useState<CategoryResponseDto | null>(null);
 
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   const [savingOrder, setSavingOrder] = useState(false);
 
@@ -53,22 +55,25 @@ export function MenuManager() {
     type: 'product' | 'category';
     id: string;
     name: string;
+    productCount: number;
   } | null>(null);
 
   const loadData = useCallback(async () => {
     setLoading(true);
+    setLoadError(false);
     try {
       if (tab === 'productos') {
         setProducts(await getProductsAdmin(tenantSlug));
       } else {
         setCategories(await getCategoriesAdmin(tenantSlug));
+        setCategoriesLoaded(true);
       }
     } catch {
-      show('No se pudo cargar el menú', 'error');
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
-  }, [tenantSlug, tab, show]);
+  }, [tenantSlug, tab]);
 
   useEffect(() => {
     const timeout = setTimeout(loadData, 0);
@@ -79,7 +84,9 @@ export function MenuManager() {
     let active = true;
     getCategoriesAdmin(tenantSlug)
       .then((data) => {
-        if (active) setCategories(data);
+        if (!active) return;
+        setCategories(data);
+        setCategoriesLoaded(true);
       })
       .catch(() => {
         if (active) show('No se pudieron cargar las categorías', 'error');
@@ -88,9 +95,6 @@ export function MenuManager() {
       active = false;
     };
   }, [tenantSlug, show]);
-
-  const activeProducts = products.filter((p) => p.isActive).length;
-  const hiddenProducts = products.length - activeProducts;
 
   async function handleToggleProduct(id: string, currentlyActive: boolean) {
     try {
@@ -109,8 +113,18 @@ export function MenuManager() {
       const updated = currentlyActive
         ? await hideCategory(tenantSlug, id)
         : await activateCategory(tenantSlug, id);
-      setCategories((prev) => prev.map((c) => (c.id === id ? updated : c)));
-      show(currentlyActive ? 'Categoría ocultada' : 'Categoría activada');
+      // Esta respuesta no trae la cantidad de productos: se conserva la que había.
+      const productCount = categories.find((c) => c.id === id)?.productCount ?? 0;
+      setCategories((prev) =>
+        prev.map((c) => (c.id === id ? { ...updated, productCount } : c)),
+      );
+      show(
+        !currentlyActive
+          ? 'Categoría visible en el menú'
+          : productCount > 0
+            ? `Categoría oculta, con ${countLabel(productCount, 'producto', 'productos')}`
+            : 'Categoría oculta',
+      );
     } catch {
       show('No se pudo actualizar la categoría', 'error');
     }
@@ -146,11 +160,16 @@ export function MenuManager() {
   }
 
   async function handleDeleteProduct(product: ProductResponseDto) {
-    setConfirmTarget({ type: 'product', id: product.id, name: product.name });
+    setConfirmTarget({ type: 'product', id: product.id, name: product.name, productCount: 0 });
   }
 
   async function handleDeleteCategory(category: CategoryResponseDto) {
-    setConfirmTarget({ type: 'category', id: category.id, name: category.name });
+    setConfirmTarget({
+      type: 'category',
+      id: category.id,
+      name: category.name,
+      productCount: category.productCount,
+    });
   }
 
   async function executeDelete() {
@@ -196,31 +215,15 @@ export function MenuManager() {
     setCategoryModalOpen(true);
   };
 
-  const stats = [
-    {
-      label: tab === 'productos' ? 'Total Productos' : 'Total Categorías',
-      value: tab === 'productos' ? products.length : categories.length,
-    },
-    {
-      label: tab === 'productos' ? 'Activos' : 'Activas',
-      value: tab === 'productos' ? activeProducts : categories.filter((c) => c.isActive).length,
-      className: 'text-status-open',
-    },
-    {
-      label: tab === 'productos' ? 'Ocultos' : 'Ocultas',
-      value: tab === 'productos' ? hiddenProducts : categories.filter((c) => !c.isActive).length,
-      className: 'text-muted',
-    },
-  ];
-
-  const normalizedSearch = searchTerm.trim().toLowerCase();
+  const isProducts = tab === 'productos';
+  const normalizedSearch = normalizeText(searchTerm);
   const filteredProducts = products.filter(
     (p) =>
-      p.name.toLowerCase().includes(normalizedSearch) &&
+      normalizeText(p.name).includes(normalizedSearch) &&
       (categoryFilter === '' || p.categoryId === categoryFilter),
   );
   const filteredCategories = categories.filter((c) =>
-    c.name.toLowerCase().includes(normalizedSearch),
+    normalizeText(c.name).includes(normalizedSearch),
   );
 
   // Solo se ordena con la lista completa a la vista: con una búsqueda se
@@ -228,69 +231,95 @@ export function MenuManager() {
   const isFullList =
     normalizedSearch === '' && (tab === 'categorias' || categoryFilter !== '');
   const orderHint =
-    tab === 'productos' && normalizedSearch === ''
-      ? 'Elegí una categoría para cambiar el orden de sus productos en el menú.'
+    isProducts && normalizedSearch === '' && categoryFilter === ''
+      ? 'Elegí una categoría para cambiar el orden.'
       : null;
   const moveControls = (onMove: MoveControls['onMove']) =>
     isFullList ? { onMove, disabled: savingOrder } : null;
 
+  const total = isProducts ? products.length : categories.length;
+  const shown = isProducts ? filteredProducts.length : filteredCategories.length;
+  const hidden = (isProducts ? products : categories).filter((item) => !item.isActive).length;
+  const isFiltering = normalizedSearch !== '' || (isProducts && categoryFilter !== '');
+  const totalLabel = isProducts
+    ? countLabel(total, 'producto', 'productos')
+    : countLabel(total, 'categoría', 'categorías');
+  const hiddenLabel = isProducts
+    ? countLabel(hidden, 'oculto', 'ocultos')
+    : countLabel(hidden, 'oculta', 'ocultas');
+  const summary = isFiltering
+    ? countLabel(shown, 'resultado', 'resultados')
+    : hidden > 0
+      ? `${totalLabel} · ${hiddenLabel}`
+      : totalLabel;
+
+  function renderEmpty() {
+    if (total > 0) {
+      return (
+        <EmptyState
+          icon="search_off"
+          title="No se encontraron resultados"
+          message="Probá con otra búsqueda o filtro."
+        />
+      );
+    }
+    if (isProducts && categories.length > 0) {
+      return (
+        <EmptyState
+          icon="restaurant"
+          title="Todavía no tenés productos"
+          message="Cargá el primero para que tus clientes puedan pedir."
+          action={{ label: 'Crear producto', onClick: openCreate }}
+        />
+      );
+    }
+    return (
+      <EmptyState
+        icon="category"
+        title={isProducts ? 'Todavía no tenés productos' : 'Todavía no tenés categorías'}
+        message="Empezá por una categoría, como Pizzas o Bebidas. Después cargás sus productos."
+        action={{
+          label: 'Crear categoría',
+          onClick: () => {
+            switchTab('categorias');
+            openCreateCategory();
+          },
+        }}
+      />
+    );
+  }
+
   return (
-    <div className="max-w-7xl mx-auto px-4 md:px-8 py-8 pb-24">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8">
-        <div>
-          <h1 className="text-3xl font-extrabold text-foreground mb-2">Gestión de Menú</h1>
-          <p className="text-muted">Organiza tus productos, precios y disponibilidad en tiempo real.</p>
-        </div>
-        <div className="flex items-center gap-3">
-          <div className="flex bg-black/5 p-1.5 rounded-xl border border-black/10 w-fit">
-            {(['productos', 'categorias'] as Tab[]).map((t) => (
-              <button
-                key={t}
-                type="button"
-                onClick={() => switchTab(t)}
-                className={`px-6 py-2.5 rounded-lg text-sm font-semibold transition-all ${
-                  tab === t
-                    ? 'bg-white shadow-sm text-primary'
-                    : 'text-muted hover:text-foreground'
-                }`}
-              >
-                {t === 'productos' ? 'Productos' : 'Categorías'}
-              </button>
-            ))}
-          </div>
-          {tab === 'productos' && (
-            <button
-              type="button"
-              onClick={openCreate}
-              className="hidden md:flex items-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground px-4 py-2.5 rounded-xl shadow text-sm font-semibold transition-all active:scale-95"
-            >
-              <span className="material-symbols-outlined">add_circle</span>
-              Nuevo Producto
-            </button>
-          )}
-          {tab === 'categorias' && (
-            <button
-              type="button"
-              onClick={openCreateCategory}
-              className="hidden md:flex items-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground px-4 py-2.5 rounded-xl shadow text-sm font-semibold transition-all active:scale-95"
-            >
-              <span className="material-symbols-outlined">add_circle</span>
-              Nueva Categoría
-            </button>
-          )}
-        </div>
+    <div className="max-w-7xl mx-auto px-4 md:px-8 py-5 md:py-8">
+      <div className="mb-4 flex items-center justify-between gap-4">
+        <h1 className="text-2xl font-bold text-foreground">Menú</h1>
+        <button
+          type="button"
+          onClick={isProducts ? openCreate : openCreateCategory}
+          className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/20 transition-all active:scale-95"
+        >
+          <span className="material-symbols-outlined text-xl">add</span>
+          {isProducts ? 'Nuevo producto' : 'Nueva categoría'}
+        </button>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-8">
-        {stats.map((s) => (
-          <div key={s.label} className="bg-white p-4 rounded-xl border border-black/5 shadow-sm">
-            <p className="text-xs font-semibold tracking-wider text-muted mb-1">{s.label}</p>
-            <p className={`text-2xl font-bold ${s.className ?? 'text-foreground'}`}>{s.value}</p>
-          </div>
+      <div className="mb-3 flex rounded-xl border border-black/10 bg-black/5 p-1 md:w-fit">
+        {(['productos', 'categorias'] as Tab[]).map((t) => (
+          <button
+            key={t}
+            type="button"
+            onClick={() => switchTab(t)}
+            aria-pressed={tab === t}
+            className={`h-10 flex-1 rounded-lg px-6 text-sm font-semibold transition-all ${
+              tab === t ? 'bg-white shadow-sm text-primary' : 'text-muted hover:text-foreground'
+            }`}
+          >
+            {t === 'productos' ? 'Productos' : 'Categorías'}
+          </button>
         ))}
       </div>
 
-      <div className="flex flex-col md:flex-row gap-4 mb-6">
+      <div className="flex flex-col md:flex-row gap-2 md:gap-4 mb-3">
         <div className="relative flex-grow">
           <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-muted">
             search
@@ -300,7 +329,7 @@ export function MenuManager() {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder={tab === 'productos' ? 'Buscar producto por nombre...' : 'Buscar categoría por nombre...'}
-            className="w-full pl-10 pr-4 py-3 bg-white border border-black/15 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary"
+            className="w-full h-12 pl-10 pr-4 bg-white border border-black/15 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary"
           />
         </div>
         {tab === 'productos' && (
@@ -324,29 +353,28 @@ export function MenuManager() {
         )}
       </div>
 
-      {searchTerm.trim() !== '' || categoryFilter !== '' ? (
-        <p className="text-sm text-muted mb-6">
-          {(tab === 'productos' ? filteredProducts.length : filteredCategories.length)}
-          {' '}
-          resultado
-          {(tab === 'productos' ? filteredProducts.length : filteredCategories.length) !== 1
-            ? 's'
-            : ''}
-        </p>
-      ) : null}
-
-      {!loading && !isFullList && orderHint && (
-        <p className="text-sm text-muted mb-6 flex items-center gap-2">
-          <span className="material-symbols-outlined text-lg">swap_vert</span>
-          {orderHint}
+      {!loading && !loadError && total > 0 && (
+        <p className="mb-4 text-sm text-muted">
+          {summary}
+          {orderHint && <span className="block">{orderHint}</span>}
         </p>
       )}
 
       {loading ? (
         <div className="text-muted py-12 text-center">Cargando…</div>
-      ) : tab === 'productos' ? (
+      ) : loadError ? (
+        <EmptyState
+          icon="cloud_off"
+          title="No se pudo cargar el menú"
+          message="Puede ser un problema de conexión."
+          action={{ label: 'Reintentar', onClick: () => void loadData() }}
+        />
+      ) : shown === 0 ? (
+        renderEmpty()
+      ) : isProducts ? (
         <ProductsSection
           products={filteredProducts}
+          categories={categoriesLoaded ? categories : null}
           moveControls={moveControls(handleMoveProduct)}
           onToggle={handleToggleProduct}
           onDelete={handleDeleteProduct}
@@ -391,277 +419,16 @@ export function MenuManager() {
 
       {confirmTarget && (
         <ConfirmModal
-          title="Eliminar"
-          message={`¿Eliminar "${confirmTarget.name}"? Esta acción no se puede deshacer.`}
+          title={confirmTarget.type === 'product' ? 'Eliminar producto' : 'Eliminar categoría'}
+          message={`¿Eliminar "${confirmTarget.name}"? Esta acción no se puede deshacer.${
+            confirmTarget.productCount > 0
+              ? ` Tiene ${countLabel(confirmTarget.productCount, 'producto', 'productos')}: no se van a ver en el menú hasta que les elijas otra categoría.`
+              : ''
+          }`}
           onConfirm={executeDelete}
           onCancel={() => setConfirmTarget(null)}
         />
       )}
-
-      {tab === 'productos' && (
-        <button
-          type="button"
-          onClick={openCreate}
-          className="md:hidden fixed bottom-24 right-4 z-40 w-14 h-14 flex items-center justify-center bg-primary text-primary-foreground rounded-full shadow-lg active:scale-95 transition-transform"
-          aria-label="Nuevo Producto"
-        >
-          <span className="material-symbols-outlined text-2xl">add</span>
-        </button>
-      )}
-      {tab === 'categorias' && (
-        <button
-          type="button"
-          onClick={openCreateCategory}
-          className="md:hidden fixed bottom-24 right-4 z-40 w-14 h-14 flex items-center justify-center bg-primary text-primary-foreground rounded-full shadow-lg active:scale-95 transition-transform"
-          aria-label="Nueva Categoría"
-        >
-          <span className="material-symbols-outlined text-2xl">add</span>
-        </button>
-      )}
-    </div>
-  );
-}
-
-function ProductsSection({
-  products,
-  moveControls,
-  onToggle,
-  onDelete,
-  onEdit,
-}: {
-  products: ProductResponseDto[];
-  moveControls: MoveControls | null;
-  onToggle: (id: string, currentlyActive: boolean) => void;
-  onDelete: (product: ProductResponseDto) => void;
-  onEdit: (product: ProductResponseDto) => void;
-}) {
-  if (products.length === 0) {
-    return <EmptyState />;
-  }
-  return (
-    <>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {products.map((p, i) => (
-          <div
-            key={p.id}
-            className={`bg-white rounded-xl border border-black/5 shadow-sm overflow-hidden flex flex-col ${
-              p.isActive ? '' : 'opacity-75'
-            }`}
-          >
-            <div className="relative h-48 w-full bg-gray-100">
-              {p.imageUrl ? (
-                <Image src={p.imageUrl} alt={p.name} fill className="object-cover" sizes="(max-width: 768px) 100vw, 33vw" />
-              ) : (
-                <div className="flex items-center justify-center h-full">
-                  <span className="material-symbols-outlined text-4xl text-muted">restaurant</span>
-                </div>
-              )}
-              {!p.isActive && (
-                <div className="absolute inset-0 bg-black/35 flex items-center justify-center">
-                  <span className="bg-white/90 text-foreground px-4 py-2 rounded-lg font-bold shadow-sm">
-                    No Disponible
-                  </span>
-                </div>
-              )}
-            </div>
-            <div className="p-5 flex-grow">
-              <div className="flex justify-between items-start mb-2 gap-3">
-                <h3 className="text-lg font-bold text-foreground">{p.name}</h3>
-                <span className="font-extrabold text-lg text-primary whitespace-nowrap">
-                  ${p.price.toFixed(2)}
-                </span>
-              </div>
-              {p.description && (
-                <p className="text-muted text-sm line-clamp-2 mb-6">{p.description}</p>
-              )}
-              <div className="flex items-center justify-between pt-4 border-t border-black/5">
-                <div className="flex items-center gap-3">
-                  <span className="text-xs font-semibold text-muted">
-                    {p.isActive ? 'Disponible' : 'Oculto'}
-                  </span>
-                  <Switch checked={p.isActive} onChange={() => onToggle(p.id, p.isActive)} label={`Mostrar ${p.name}`} />
-                </div>
-                <div className="flex gap-1">
-                  {moveControls && (
-                    <MoveButtons
-                      id={p.id}
-                      name={p.name}
-                      isFirst={i === 0}
-                      isLast={i === products.length - 1}
-                      controls={moveControls}
-                    />
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => onEdit(p)}
-                    className="p-2 text-muted hover:bg-black/5 rounded-lg transition-colors"
-                    title="Editar"
-                  >
-                    <span className="material-symbols-outlined">edit</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onDelete(p)}
-                    className="p-2 text-red-600 hover:bg-red-500/10 rounded-lg transition-colors"
-                    title="Eliminar"
-                  >
-                    <span className="material-symbols-outlined">delete</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-    </>
-  );
-}
-
-function CategoriesSection({
-  categories,
-  moveControls,
-  onToggle,
-  onDelete,
-  onEdit,
-}: {
-  categories: CategoryResponseDto[];
-  moveControls: MoveControls | null;
-  onToggle: (id: string, currentlyActive: boolean) => void;
-  onDelete: (category: CategoryResponseDto) => void;
-  onEdit: (category: CategoryResponseDto) => void;
-}) {
-  if (categories.length === 0) {
-    return <EmptyState />;
-  }
-  return (
-    <>
-      <div className="grid grid-cols-1 sm:hidden gap-4">
-        {categories.map((c, i) => (
-          <div
-            key={c.id}
-            className={`bg-white rounded-xl border border-black/5 shadow-sm p-4 ${
-              c.isActive ? '' : 'opacity-60'
-            }`}
-          >
-            <div className="flex items-center justify-between mb-2 gap-3">
-              <h3 className="font-bold text-foreground">{c.name}</h3>
-              <span className="text-xs font-semibold">
-                {c.isActive ? (
-                  <span className="text-status-open">Activa</span>
-                ) : (
-                  <span className="text-muted">Oculta</span>
-                )}
-              </span>
-            </div>
-            <p className="text-sm text-muted mb-3">{c.productCount} producto(s)</p>
-            <div className="flex items-center justify-between pt-3 border-t border-black/5">
-              <div className="flex items-center gap-3">
-                <span className="text-xs font-semibold text-muted">
-                  {c.isActive ? 'Visible' : 'Oculto'}
-                </span>
-                <Switch checked={c.isActive} onChange={() => onToggle(c.id, c.isActive)} label={`Mostrar ${c.name}`} />
-              </div>
-              <div className="flex gap-1">
-                {moveControls && (
-                  <MoveButtons
-                    id={c.id}
-                    name={c.name}
-                    isFirst={i === 0}
-                    isLast={i === categories.length - 1}
-                    controls={moveControls}
-                  />
-                )}
-                <button
-                  type="button"
-                  onClick={() => onEdit(c)}
-                  className="p-2 text-muted hover:bg-black/5 rounded-lg transition-colors"
-                  title="Editar"
-                >
-                  <span className="material-symbols-outlined">edit</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onDelete(c)}
-                  className="p-2 text-red-600 hover:bg-red-500/10 rounded-lg transition-colors"
-                  title="Eliminar"
-                >
-                  <span className="material-symbols-outlined">delete</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <div className="hidden sm:block bg-white rounded-xl border border-black/5 shadow-sm overflow-hidden">
-        <table className="w-full text-left">
-          <thead className="bg-black/5 text-xs font-semibold text-muted uppercase tracking-wider">
-            <tr>
-              <th className="px-5 py-3">Nombre</th>
-              <th className="px-5 py-3">Productos</th>
-              <th className="px-5 py-3">Estado</th>
-              <th className="px-5 py-3 text-right">Acciones</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-black/5">
-            {categories.map((c, i) => (
-              <tr key={c.id} className={c.isActive ? '' : 'opacity-60'}>
-                <td className="px-5 py-4 font-semibold text-foreground">{c.name}</td>
-                <td className="px-5 py-4 text-muted">{c.productCount}</td>
-                <td className="px-5 py-4">
-                  <span className="text-xs font-semibold">
-                    {c.isActive ? (
-                      <span className="text-status-open">Activa</span>
-                    ) : (
-                      <span className="text-muted">Oculta</span>
-                    )}
-                  </span>
-                </td>
-                <td className="px-5 py-4">
-                  <div className="flex items-center justify-end gap-1">
-                    <Switch checked={c.isActive} onChange={() => onToggle(c.id, c.isActive)} label={`Mostrar ${c.name}`} />
-                    {moveControls && (
-                      <MoveButtons
-                        id={c.id}
-                        name={c.name}
-                        isFirst={i === 0}
-                        isLast={i === categories.length - 1}
-                        controls={moveControls}
-                      />
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => onEdit(c)}
-                      className="p-2 text-muted hover:bg-black/5 rounded-lg transition-colors"
-                      title="Editar"
-                    >
-                      <span className="material-symbols-outlined">edit</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onDelete(c)}
-                      className="p-2 text-red-600 hover:bg-red-500/10 rounded-lg transition-colors"
-                      title="Eliminar"
-                    >
-                      <span className="material-symbols-outlined">delete</span>
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </>
-  );
-}
-
-function EmptyState() {
-  return (
-    <div className="flex flex-col items-center justify-center py-16 text-center">
-      <span className="material-symbols-outlined text-5xl text-muted mb-4">search_off</span>
-      <p className="text-lg font-semibold text-foreground mb-1">No se encontraron resultados</p>
-      <p className="text-muted text-sm">Prueba con otra búsqueda o filtro.</p>
     </div>
   );
 }

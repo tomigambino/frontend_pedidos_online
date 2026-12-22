@@ -198,6 +198,8 @@ Archivos en `app/(admin)/admin/(protected)/configuracion/`: `config-manager.tsx`
 - **Listados completos**: `getProducts` y `getCategories` (y sus versiones del panel) traen todas las páginas con `fetchAllPages` (`lib/api/pagination.ts`).
 - **Interruptores**: `components/ui/Switch.tsx`.
 - **Orden del menú**: las flechas (`MoveButtons`) aparecen con la lista completa a la vista. En productos hay que elegir una categoría.
+- **Categorías ocultas o borradas**: sus productos no salen en el menú público. En el panel (`menu/menu-sections.tsx`) lo avisa cada producto.
+- **Búsquedas en listas**: comparar con `normalizeText` (`lib/utils/text.ts`), que ignora acentos y mayúsculas.
 - **Imágenes remotas**: solo `res.cloudinary.com` (configurado en `next.config.ts` `images.remotePatterns`).
 - **Íconos**: **Material Symbols** (fuente Google Fonts, clase `material-symbols-outlined`).
 - **Estilos**: Tailwind 4 (CSS-first), variables CSS para tema, utilidades `bg-[var(--color-primary)]`, etc.

@@ -32,7 +32,7 @@ export function MoveButtons({
           onClick={() => onMove(id, step)}
           aria-label={`${label} ${name}`}
           title={label}
-          className="p-2 text-muted hover:bg-black/5 rounded-lg transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+          className="flex size-11 items-center justify-center text-muted hover:bg-black/5 rounded-lg transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
         >
           <span className="material-symbols-outlined">{icon}</span>
         </button>
