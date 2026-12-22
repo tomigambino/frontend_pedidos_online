@@ -20,9 +20,9 @@ export function CarritoContent({
 }) {
   const router = useRouter();
   const { items, updateQuantity, removeItem } = useCart();
-  const subtotal = items.reduce((s, i) => s + i.price * i.quantity, 0);
+  const total = items.reduce((s, i) => s + i.price * i.quantity, 0);
+  // Acá todavía no se eligió retiro o envío: el costo se informa y lo suma el checkout.
   const delivery = tenant.deliveryCostEnabled ? Number(tenant.deliveryCost ?? 0) : 0;
-  const total = tenant.deliveryCostEnabled ? subtotal + delivery : subtotal;
 
   if (items.length === 0) {
     return (
@@ -113,34 +113,21 @@ export function CarritoContent({
           </div>
 
           <div className="mt-8 bg-white rounded-2xl p-6 shadow-[0px_4px_20px_rgba(0,0,0,0.05)] border border-gray-50">
-            <div className="space-y-4">
-              <div className="flex justify-between items-center text-[var(--color-muted)]">
-                <span className="text-base">Subtotal</span>
-                <span className="text-base font-bold text-[var(--color-foreground)]">
-                  {formatPrice(subtotal)}
-                </span>
-              </div>
-              {tenant.deliveryCostEnabled && (
-                <div className="flex justify-between items-center text-[var(--color-muted)]">
-                  <span className="text-base">Costo de envío</span>
-                  <span className="text-base font-bold text-[var(--color-foreground)]">
-                    {formatPrice(delivery)}
-                  </span>
-                </div>
-              )}
-              <div className="pt-4 border-t border-gray-100 flex justify-between items-center">
-                <span className="text-lg font-bold text-[var(--color-foreground)]">
-                  Total General
-                </span>
-                <span className="text-[24px] font-extrabold text-[var(--color-primary)]">
-                  {formatPrice(total)}
-                </span>
-              </div>
+            <div className="flex justify-between items-center">
+              <span className="text-lg font-bold text-[var(--color-foreground)]">Total</span>
+              <span className="text-[24px] font-extrabold text-[var(--color-primary)]">
+                {formatPrice(total)}
+              </span>
             </div>
+            {delivery > 0 && (
+              <p className="mt-1 text-sm text-[var(--color-muted)]">
+                Envío a domicilio: + {formatPrice(delivery)}
+              </p>
+            )}
             <button
               onClick={() => router.push(`/${slug}/checkout`)}
               disabled={!tenant.isOpen}
-              className="w-full mt-8 bg-[var(--color-primary)] text-[var(--color-primary-foreground)] text-base font-bold py-4 rounded-xl shadow-lg active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100"
+              className="w-full mt-6 bg-[var(--color-primary)] text-[var(--color-primary-foreground)] text-base font-bold py-4 rounded-xl shadow-lg active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100"
             >
               {tenant.isOpen ? 'Continuar' : 'Local cerrado'}
             </button>

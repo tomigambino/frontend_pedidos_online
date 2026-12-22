@@ -118,7 +118,7 @@ Archivo: `app/(public)/[tenant]/checkout/CheckoutContent.tsx`
 - Dirección (solo envío): requerido, debe contener letras y números.
 - Checkbox acuerdo (envío sin costo fijo): obligatorio.
 
-**Total mostrado**: `subtotal + costo fijo de envío` en envíos a domicilio. El envío "a coordinar" no se suma. Coincide con el total que guarda el backend. En el seguimiento, el panel y el recibo el desglose sale de `lib/utils/order-totals.ts`.
+**Total mostrado**: en el carrito, solo los productos; si hay costo fijo, se informa aparte ("Envío a domicilio: + $X"), porque todavía no se eligió la entrega. En el checkout, `subtotal + costo fijo de envío` en envíos a domicilio. El envío "a coordinar" no se suma. Coincide con el total que guarda el backend. En el seguimiento, el panel y el recibo el desglose sale de `lib/utils/order-totals.ts`.
 
 **Horario de entrega o retiro**: el cliente puede elegir uno dentro del turno objetivo (`buildTimeOptions` en `lib/utils/schedule.ts`), desde ahora más la demora y hasta el cierre. "Lo antes posible" aparece solo con el local abierto y dentro del turno; fuera del turno hay que elegir un horario. Si no queda turno, el botón se deshabilita.
 
