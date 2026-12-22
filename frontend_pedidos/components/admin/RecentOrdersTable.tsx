@@ -43,7 +43,7 @@ export function RecentOrdersTable({
 
   return (
     <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-      <div className="px-6 py-5 border-b border-gray-100 flex justify-between items-center">
+      <div className="px-4 sm:px-6 py-5 border-b border-gray-100 flex justify-between items-center">
         <h3 className="text-xl font-bold text-foreground">Pedidos Recientes</h3>
         <Link href="/admin/pedidos" className="text-primary font-semibold text-sm hover:underline">
           Ver todos
@@ -57,29 +57,31 @@ export function RecentOrdersTable({
           initialOrders.map((order) => (
             <div
               key={order.id}
-              className="flex items-center gap-4 px-6 py-4 hover:bg-black/[0.02] transition-colors border-t border-gray-100 first:border-t-0"
+              className="flex items-center gap-3 px-4 py-4 sm:gap-4 sm:px-6 hover:bg-black/[0.02] transition-colors border-t border-gray-100 first:border-t-0"
             >
               <Link href="/admin/pedidos" className="flex flex-1 min-w-0 items-center gap-4">
-                <div className="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-full bg-primary/10 text-primary hidden sm:flex items-center justify-center shrink-0">
                   <span className="material-symbols-outlined text-xl">receipt_long</span>
                 </div>
-                <div className="flex-1 min-w-0">
-                  <p className="font-semibold text-foreground truncate">
-                    {formatOrderCode(order)} · {order.customer.name}
-                  </p>
-                  <p className="text-sm text-muted">{order.items.length} productos</p>
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <p className="min-w-0 truncate font-semibold text-foreground">
+                      {formatOrderCode(order)} · {order.customer.name}
+                    </p>
+                    <p className="shrink-0 font-bold text-foreground">{formatPrice(order.total)}</p>
+                  </div>
+                  <div className="flex items-center justify-between gap-1.5">
+                    <p className="min-w-0 text-xs tracking-tight text-muted sm:text-sm sm:tracking-normal">
+                      {order.items.length} {order.items.length === 1 ? 'producto' : 'productos'} ·{' '}
+                      {timeAgo(order.createdAt)}
+                    </p>
+                    <span
+                      className={`shrink-0 whitespace-nowrap text-xs font-bold px-2 py-0.5 rounded-full ${STATUS_BADGE_CLASSES[order.status]}`}
+                    >
+                      {STATUS_LABELS[order.status]}
+                    </span>
+                  </div>
                 </div>
-                <div className="text-right shrink-0">
-                  <p className="font-bold text-foreground">{formatPrice(order.total)}</p>
-                  <span
-                    className={`text-xs font-bold px-2 py-0.5 rounded-full ${STATUS_BADGE_CLASSES[order.status]}`}
-                  >
-                    {STATUS_LABELS[order.status]}
-                  </span>
-                </div>
-                <span className="text-xs text-muted shrink-0 w-14 text-right">
-                  {timeAgo(order.createdAt)}
-                </span>
               </Link>
               <button
                 type="button"
@@ -87,7 +89,7 @@ export function RecentOrdersTable({
                 disabled={sendingWaId === order.id}
                 aria-label="Enviar por WhatsApp"
                 title="Enviar por WhatsApp"
-                className="shrink-0 w-9 h-9 rounded-full bg-[#25D366]/10 text-[#25D366] flex items-center justify-center transition-all hover:bg-[#25D366] hover:text-white active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="shrink-0 size-10 rounded-full bg-[#25D366]/10 text-[#25D366] flex items-center justify-center transition-all hover:bg-[#25D366] hover:text-white active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <span className="flex items-center justify-center">
                   {sendingWaId === order.id ? (
