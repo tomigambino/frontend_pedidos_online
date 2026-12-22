@@ -25,7 +25,9 @@ export default async function DashboardPage() {
           <h2 className="text-2xl font-bold text-foreground">Resumen de hoy</h2>
           <p className="text-muted">Gestiona el flujo de tus pedidos en tiempo real.</p>
         </div>
-        <StoreStatusToggle initialIsOpen={availability.isOpen} tenantSlug={session.tenantSlug} />
+        <div className="w-full md:w-auto md:min-w-80">
+          <StoreStatusToggle tenant={availability} tenantSlug={session.tenantSlug} />
+        </div>
       </section>
 
       <MetricsGrid stats={stats} />
