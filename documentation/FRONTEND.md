@@ -9,6 +9,7 @@
 - **ESLint** 9.x (config flat)
 - **Vitest** 4.x para los tests de `lib/` (`npm test`)
 - **qrcode-generator** para el QR del menú
+- **Material Symbols** (Google Fonts) para los íconos. Se descargan solo los de `lib/icons.ts` (30 KB; la tipografía completa pesa 1,1 MB). Al usar uno nuevo hay que agregarlo ahí: si falta, se ve su nombre escrito y falla `lib/icons.test.ts`
 - **Node** ≥20 (tipos en `@types/node`)
 
 Variables de entorno usadas (`.env`):

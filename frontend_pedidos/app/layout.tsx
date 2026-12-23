@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { ICONS_STYLESHEET } from "@/lib/icons";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -30,12 +31,12 @@ export default function RootLayout({
       <head>
         <link
           rel="preload"
-          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block"
+          href={ICONS_STYLESHEET}
           as="style"
         />
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block"
+          href={ICONS_STYLESHEET}
         />
       </head>
       <body className="min-h-full flex flex-col">{children}</body>
