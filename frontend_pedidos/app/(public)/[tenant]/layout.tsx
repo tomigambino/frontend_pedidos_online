@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { orNotFound } from '@/lib/api/or-not-found';
 import { getTenantAvailability } from '@/lib/api/tenants';
 import { CartProvider } from '@/lib/context/CartContext';
 import { getSharePreview } from '@/lib/utils/share-preview';
@@ -9,7 +10,7 @@ export async function generateMetadata({
   params: Promise<{ tenant: string }>;
 }): Promise<Metadata> {
   const { tenant: slug } = await params;
-  return getSharePreview(await getTenantAvailability(slug));
+  return getSharePreview(await orNotFound(getTenantAvailability(slug)));
 }
 
 export default async function PublicTenantLayout({
@@ -20,7 +21,7 @@ export default async function PublicTenantLayout({
   params: Promise<{ tenant: string }>;
 }) {
   const { tenant: slug } = await params;
-  const tenant = await getTenantAvailability(slug);
+  const tenant = await orNotFound(getTenantAvailability(slug));
 
   const themeStyle = {
     '--color-primary': tenant.primaryColor ?? undefined,

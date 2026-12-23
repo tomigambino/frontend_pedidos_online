@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import { orNotFound } from '@/lib/api/or-not-found';
 import { getTenantAvailability } from '@/lib/api/tenants';
 import { getCategories } from '@/lib/api/categories';
 import { getProducts } from '@/lib/api/products';
@@ -65,11 +66,13 @@ export default async function MenuDigitalPage({
 }) {
   const { tenant: slug } = await params;
 
-  const [tenant, allCategories, allProducts] = await Promise.all([
-    getTenantAvailability(slug),
-    getCategories(slug),
-    getProducts(slug),
-  ]);
+  const [tenant, allCategories, allProducts] = await orNotFound(
+    Promise.all([
+      getTenantAvailability(slug),
+      getCategories(slug),
+      getProducts(slug),
+    ]),
+  );
 
   const productsByCategory = new Map<string, typeof allProducts>();
   for (const product of allProducts) {

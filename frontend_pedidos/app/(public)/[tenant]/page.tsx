@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import { orNotFound } from '@/lib/api/or-not-found';
 import { getTenantAvailability } from '@/lib/api/tenants';
 import { getCategories } from '@/lib/api/categories';
 import { StatusBadge } from '@/components/ui/StatusBadge';
@@ -26,10 +27,12 @@ export default async function MenuPage({
 }) {
   const { tenant: slug } = await params;
 
-  const [tenant, categories] = await Promise.all([
-    getTenantAvailability(slug),
-    getCategories(slug),
-  ]);
+  const [tenant, categories] = await orNotFound(
+    Promise.all([
+      getTenantAvailability(slug),
+      getCategories(slug),
+    ]),
+  );
 
   const target = getTargetShift(
     tenant.schedule.regular,
