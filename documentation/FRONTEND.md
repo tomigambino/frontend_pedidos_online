@@ -98,6 +98,7 @@ app/
 - **Contexto**: `CartContext` (`lib/context/CartContext.tsx`) — provider en `app/(public)/[tenant]/layout.tsx` (client boundary implícito).
 - **Clave localStorage**: `cart_<slug>`. Cada local tiene su propio carrito. La clave vieja `cart`, compartida entre locales, se elimina al cargar.
 - El provider recibe `slug` y se monta con `key={slug}`, así el estado se reinicia al cambiar de local.
+- **Vista previa del enlace** (WhatsApp y redes): el layout de `/[tenant]` arma el título, la descripción y las etiquetas Open Graph con `lib/utils/share-preview.ts`. El logo se le pide a Cloudinary en JPG de 600×600 con fondo blanco. Sin descripción usa un texto general; sin logo, no lleva imagen.
 - **Local cerrado** (`tenant.isOpen = false`, interruptor manual): `components/public/ClosedNotice.tsx` avisa en el menú, el carrito y el checkout. No se puede agregar productos, continuar ni enviar el pedido; el carrito guardado se conserva y se puede editar o vaciar. El próximo turno que muestra el aviso es orientativo.
 
 ---

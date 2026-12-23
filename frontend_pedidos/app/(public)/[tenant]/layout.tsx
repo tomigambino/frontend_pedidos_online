@@ -1,5 +1,16 @@
+import type { Metadata } from 'next';
 import { getTenantAvailability } from '@/lib/api/tenants';
 import { CartProvider } from '@/lib/context/CartContext';
+import { getSharePreview } from '@/lib/utils/share-preview';
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ tenant: string }>;
+}): Promise<Metadata> {
+  const { tenant: slug } = await params;
+  return getSharePreview(await getTenantAvailability(slug));
+}
 
 export default async function PublicTenantLayout({
   children,
