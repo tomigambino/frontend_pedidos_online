@@ -63,6 +63,7 @@ app/
 | `/[tenant]/checkout` | Checkout: datos cliente, entrega, pago, validaciones, envío |
 | `/[tenant]/info` | Modal con info del negocio (dir., horarios, WhatsApp) |
 | `/[tenant]/pedido/[uuid]` | Seguimiento en tiempo real (EventSource) + stepper 4 pasos |
+| `/` | Portada: qué es Pedilo, cómo entra un cliente y el acceso al panel |
 | `/admin/login` | Login admin → setea cookie HttpOnly, redirect a `/admin/dashboard` |
 | `/admin/restablecer#<código>` | Elegir una contraseña nueva con un enlace de un solo uso, sin sesión |
 | `/admin/dashboard` | Métricas del día, pedidos activos (separa los de jornadas anteriores) y estado del local. Se actualiza cuando entra un pedido |
